@@ -5,19 +5,46 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { loads } from "@shared/schema";
+import { loads, profiles } from "@shared/schema";
 import { db } from "./db";
+
+// Test user ID for seeding
+const TEST_SHIPPER_ID = "test-shipper-001";
 
 async function seedDatabase() {
   const existingLoads = await storage.getLoads();
   if (existingLoads.length === 0) {
-    // Create a dummy shipper profile if we could (auth makes this hard without real users)
-    // But we can insert loads directly if we had a valid shipperId. 
-    // Since we don't have users yet, we might skip seeding or insert raw users?
-    // Replit Auth users are in 'users' table. We can insert a dummy user.
-    
-    // For now, let's skip complex seeding that requires auth users, 
-    // or insert a dummy user manually.
+    // Insert test loads with sample data
+    await db.insert(loads).values([
+      {
+        shipperId: TEST_SHIPPER_ID,
+        origin: "Vancouver, BC, Canada",
+        destination: "Seattle, WA, USA",
+        cargoDetails: "Electronics - 50 boxes, fragile",
+        weight: 2500,
+        price: "1500",
+        status: "posted",
+      },
+      {
+        shipperId: TEST_SHIPPER_ID,
+        origin: "Toronto, ON, Canada",
+        destination: "Detroit, MI, USA",
+        cargoDetails: "Auto parts - 100 cartons",
+        weight: 5000,
+        price: "2200",
+        status: "posted",
+      },
+      {
+        shipperId: TEST_SHIPPER_ID,
+        origin: "Montreal, QC, Canada",
+        destination: "Boston, MA, USA",
+        cargoDetails: "Medical supplies - refrigerated",
+        weight: 1800,
+        price: "1800",
+        status: "posted",
+      },
+    ]);
+    console.log("Database seeded with test loads");
   }
 }
 
@@ -29,7 +56,7 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
   
-  // Seed (optional/check)
+  // Seed database on startup (disabled - users create their own data after login)
   // await seedDatabase();
 
   // Profile Routes
