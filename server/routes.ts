@@ -1,16 +1,144 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import { eq } from "drizzle-orm";
+import { loads } from "@shared/schema";
+import { db } from "./db";
+
+async function seedDatabase() {
+  const existingLoads = await storage.getLoads();
+  if (existingLoads.length === 0) {
+    // Create a dummy shipper profile if we could (auth makes this hard without real users)
+    // But we can insert loads directly if we had a valid shipperId. 
+    // Since we don't have users yet, we might skip seeding or insert raw users?
+    // Replit Auth users are in 'users' table. We can insert a dummy user.
+    
+    // For now, let's skip complex seeding that requires auth users, 
+    // or insert a dummy user manually.
+  }
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Auth setup
+  await setupAuth(app);
+  registerAuthRoutes(app);
+  
+  // Seed (optional/check)
+  // await seedDatabase();
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Profile Routes
+  app.get(api.profiles.get.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    const userId = (req.user as any).claims.sub;
+    const profile = await storage.getProfile(userId);
+    if (!profile) return res.status(404).json({ message: "Profile not found" });
+    res.json(profile);
+  });
+
+  app.post(api.profiles.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    try {
+      const userId = (req.user as any).claims.sub;
+      const input = api.profiles.create.input.parse({ ...req.body, userId }); // Ensure userId is set from auth
+      const profile = await storage.createProfile(input);
+      res.status(201).json(profile);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  // Load Routes
+  app.get(api.loads.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    // Check if user is shipper or driver? 
+    // For MVP, passing role query param or deducing from profile is better. 
+    // But route params are optional.
+    
+    // Let's rely on simple query params for now, validated by schema
+    const status = req.query.status as string | undefined;
+    const role = req.query.role as 'shipper' | 'driver' | undefined;
+    const userId = (req.user as any).claims.sub;
+
+    // Custom logic:
+    // If role is shipper, return loads where shipperId = me
+    // If role is driver, return loads where status = posted OR driverId = me
+    
+    let result;
+    if (role === 'shipper') {
+        result = await storage.getLoads({ role: 'shipper', userId });
+    } else if (role === 'driver') {
+         // Custom query for driver
+         if (status === 'posted') {
+             // Available loads
+             const allLoads = await storage.getLoads();
+             result = allLoads.filter(l => l.status === 'posted');
+         } else {
+             // My active loads
+             const allLoads = await storage.getLoads();
+             result = allLoads.filter(l => l.driverId === userId);
+         }
+    } else {
+        result = await storage.getLoads({ status });
+    }
+    
+    res.json(result);
+  });
+
+  app.get(api.loads.get.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    const load = await storage.getLoad(Number(req.params.id));
+    if (!load) return res.status(404).json({ message: "Load not found" });
+    res.json(load);
+  });
+
+  app.post(api.loads.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    try {
+      const userId = (req.user as any).claims.sub;
+      const input = api.loads.create.input.parse(req.body);
+      const load = await storage.createLoad({ ...input, shipperId: userId });
+      res.status(201).json(load);
+    } catch (err) {
+        console.error(err);
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.loads.update.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    try {
+      const input = api.loads.update.input.parse(req.body);
+      const load = await storage.updateLoad(Number(req.params.id), input);
+      res.json(load);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
 
   return httpServer;
 }

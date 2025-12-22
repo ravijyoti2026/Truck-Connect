@@ -1,16 +1,89 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Navigation, MobileHeader } from "@/components/Navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profile";
+import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
+
+import LandingPage from "@/pages/LandingPage";
+import Dashboard from "@/pages/Dashboard";
+import OnboardingPage from "@/pages/OnboardingPage";
+import ProfilePage from "@/pages/ProfilePage";
 import NotFound from "@/pages/not-found";
 
+function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+  const { user, isLoading } = useAuth();
+  const { data: profile, isLoading: isProfileLoading } = useProfile();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    // 1. Not logged in -> Landing
+    // 2. Logged in but no profile -> Onboarding
+    if (!isLoading && !user) {
+      setLocation("/");
+    } else if (!isLoading && user && !isProfileLoading && !profile) {
+      setLocation("/onboarding");
+    }
+  }, [user, isLoading, profile, isProfileLoading, setLocation]);
+
+  if (isLoading || isProfileLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) return null; // Redirect handled in effect
+
+  // If user has no profile, showing loading state until redirect happens
+  // prevents flash of protected content
+  if (!profile) return null;
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      <Navigation />
+      <div className="flex-1 flex flex-col min-w-0 md:pl-64">
+        <MobileHeader />
+        <main className="flex-1 p-6 overflow-y-auto">
+          <div className="max-w-7xl mx-auto w-full">
+            <Component />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
 function Router() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/">
+        {user ? <ProtectedRoute component={Dashboard} /> : <LandingPage />}
+      </Route>
+      
+      <Route path="/onboarding">
+        {user ? <OnboardingPage /> : <LandingPage />}
+      </Route>
+
+      <Route path="/profile">
+        <ProtectedRoute component={ProfilePage} />
+      </Route>
+
       <Route component={NotFound} />
     </Switch>
   );
