@@ -199,5 +199,62 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
+  // Transaction Routes
+  app.get(api.transactions.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    const userId = (req.user as any).claims.sub;
+    const transactions = await storage.getTransactions(userId);
+    res.json(transactions);
+  });
+
+  app.post(api.transactions.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    try {
+      const userId = (req.user as any).claims.sub;
+      const input = api.transactions.create.input.parse(req.body);
+      
+      const load = await storage.getLoad(input.loadId);
+      if (!load) return res.status(404).json({ message: "Load not found" });
+
+      const transaction = await storage.createTransaction({
+        ...input,
+        shipperId: load.shipperId,
+        driverId: load.driverId!,
+        status: "completed",
+      });
+
+      // Update load payment status
+      await storage.updateLoad(input.loadId, { paymentStatus: "paid" });
+
+      res.status(201).json(transaction);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.profiles.updatePayment.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    try {
+      const userId = (req.user as any).claims.sub;
+      const input = api.profiles.updatePayment.input.parse(req.body);
+      const profile = await storage.updateProfile(userId, input);
+      res.json(profile);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
   return httpServer;
 }

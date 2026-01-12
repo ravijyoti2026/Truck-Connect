@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertLoadSchema, insertProfileSchema, loads, profiles, documents } from './schema';
+import { insertLoadSchema, insertProfileSchema, loads, profiles, documents, transactions } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -30,6 +30,18 @@ export const api = {
       input: insertProfileSchema,
       responses: {
         201: z.custom<typeof profiles.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    updatePayment: {
+      method: 'PATCH' as const,
+      path: '/api/profiles/payment',
+      input: z.object({
+        paymentMethodId: z.string().optional(),
+        bankAccountInfo: z.string().optional(),
+      }),
+      responses: {
+        200: z.custom<typeof profiles.$inferSelect>(),
         400: errorSchemas.validation,
       },
     },
@@ -69,6 +81,7 @@ export const api = {
       input: insertLoadSchema.partial().extend({
         status: z.enum(["posted", "in_progress", "delivered", "cancelled"]).optional(),
         driverId: z.string().optional(),
+        paymentStatus: z.enum(["unpaid", "paid", "disputed"]).optional(),
       }),
       responses: {
         200: z.custom<typeof loads.$inferSelect>(),
@@ -104,6 +117,28 @@ export const api = {
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,
+      },
+    },
+  },
+  transactions: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/transactions',
+      responses: {
+        200: z.array(z.custom<typeof transactions.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/transactions',
+      input: z.object({
+        loadId: z.number(),
+        amount: z.string(),
+        type: z.enum(["payment", "payout"]),
+      }),
+      responses: {
+        201: z.custom<typeof transactions.$inferSelect>(),
+        400: errorSchemas.validation,
       },
     },
   },

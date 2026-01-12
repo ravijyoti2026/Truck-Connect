@@ -1,11 +1,12 @@
 import { db } from "./db";
 import {
-  users, profiles, loads, documents,
+  users, profiles, loads, documents, transactions,
   type Profile, type InsertProfile,
   type Load, type InsertLoad, type UpdateLoadRequest,
-  type Document, type InsertDocument
+  type Document, type InsertDocument,
+  type Transaction, type InsertTransaction
 } from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, or } from "drizzle-orm";
 
 export interface IStorage {
   // Profiles
@@ -23,6 +24,10 @@ export interface IStorage {
   getLoad(id: number): Promise<Load | undefined>;
   createLoad(load: InsertLoad & { shipperId: string }): Promise<Load>;
   updateLoad(id: number, updates: UpdateLoadRequest): Promise<Load>;
+
+  // Transactions
+  getTransactions(userId: string): Promise<Transaction[]>;
+  createTransaction(transaction: InsertTransaction): Promise<Transaction>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -68,6 +73,8 @@ export class DatabaseStorage implements IStorage {
       
       if (filters.role === 'shipper' && filters.userId) {
         conditions.push(eq(loads.shipperId, filters.userId));
+      } else if (filters.role === 'driver' && filters.userId) {
+        conditions.push(or(eq(loads.driverId, filters.userId), eq(loads.status, 'posted')));
       }
       
       if (conditions.length > 0) {
@@ -94,6 +101,15 @@ export class DatabaseStorage implements IStorage {
       .where(eq(loads.id, id))
       .returning();
     return updated;
+  }
+
+  async getTransactions(userId: string): Promise<Transaction[]> {
+    return await db.select().from(transactions).where(or(eq(transactions.shipperId, userId), eq(transactions.driverId, userId))).orderBy(desc(transactions.createdAt));
+  }
+
+  async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
+    const [newTransaction] = await db.insert(transactions).values(transaction as any).returning();
+    return newTransaction;
   }
 }
 

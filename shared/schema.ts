@@ -17,6 +17,8 @@ export const profiles = pgTable("profiles", {
   verificationStatus: text("verification_status").notNull().default("pending").$type<"pending" | "verified" | "rejected">(),
   driverLicenseNumber: text("driver_license_number"),
   businessRegistrationNumber: text("business_registration_number"),
+  paymentMethodId: text("payment_method_id"), // Mock ID for stored payment method
+  bankAccountInfo: text("bank_account_info"), // Mock bank info for payouts
 });
 
 // Verification documents table
@@ -39,13 +41,26 @@ export const loads = pgTable("loads", {
   weight: integer("weight").notNull(), // in lbs
   price: numeric("price").notNull(), // in dollars
   status: text("status").notNull().default("posted").$type<"posted" | "in_progress" | "delivered" | "cancelled">(),
+  paymentStatus: text("payment_status").notNull().default("unpaid").$type<"unpaid" | "paid" | "disputed">(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const transactions = pgTable("transactions", {
+  id: serial("id").primaryKey(),
+  loadId: integer("load_id").notNull().references(() => loads.id),
+  shipperId: varchar("shipper_id").notNull().references(() => users.id),
+  driverId: varchar("driver_id").notNull().references(() => users.id),
+  amount: numeric("amount").notNull(),
+  type: text("type").notNull().$type<"payment" | "payout">(),
+  status: text("status").notNull().default("pending").$type<"pending" | "completed" | "failed">(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Schemas
 export const insertProfileSchema = createInsertSchema(profiles).omit({ id: true });
 export const insertDocumentSchema = createInsertSchema(documents).omit({ id: true, createdAt: true, status: true });
-export const insertLoadSchema = createInsertSchema(loads).omit({ id: true, createdAt: true, status: true, driverId: true });
+export const insertLoadSchema = createInsertSchema(loads).omit({ id: true, createdAt: true, status: true, driverId: true, paymentStatus: true });
+export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, createdAt: true });
 
 // Explicit Types
 export type Profile = typeof profiles.$inferSelect;
@@ -57,7 +72,10 @@ export type InsertDocument = z.infer<typeof insertDocumentSchema>;
 export type Load = typeof loads.$inferSelect;
 export type InsertLoad = z.infer<typeof insertLoadSchema>;
 
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+
 export type CreateLoadRequest = InsertLoad;
-export type UpdateLoadRequest = Partial<InsertLoad> & { status?: Load["status"]; driverId?: string };
+export type UpdateLoadRequest = Partial<InsertLoad> & { status?: Load["status"]; driverId?: string; paymentStatus?: Load["paymentStatus"] };
 
 export type LoadResponse = Load & { shipper?: typeof users.$inferSelect; driver?: typeof users.$inferSelect };
