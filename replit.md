@@ -1,0 +1,85 @@
+# FreightFlow - Logistics Management Platform
+
+## Overview
+
+FreightFlow is a cross-border freight logistics platform connecting shippers and drivers. The application enables shippers to post loads and drivers to accept and deliver them. Built with a React frontend and Express backend, it uses PostgreSQL for data persistence and Replit Auth for authentication.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter (lightweight client-side routing)
+- **State Management**: TanStack React Query for server state
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with CSS variables for theming
+- **Build Tool**: Vite with hot module replacement
+
+### Backend Architecture
+- **Framework**: Express.js with TypeScript
+- **API Design**: RESTful endpoints under `/api/*` prefix
+- **Session Management**: Express sessions with PostgreSQL store (connect-pg-simple)
+- **Authentication**: Replit Auth integration using OpenID Connect
+
+### Data Storage
+- **Database**: PostgreSQL
+- **ORM**: Drizzle ORM with drizzle-zod for schema validation
+- **Schema Location**: `shared/schema.ts` contains all table definitions
+- **Migrations**: Managed via `drizzle-kit push`
+
+### Key Tables
+- `users` - Authentication user records (managed by Replit Auth)
+- `sessions` - Session storage for auth persistence
+- `profiles` - User role (shipper/driver) and business information
+- `loads` - Freight load postings with status tracking
+- `documents` - Verification document uploads
+
+### Authentication Flow
+1. Users authenticate via Replit Auth (`/api/login`)
+2. Upon first login, users without profiles are redirected to `/onboarding`
+3. Users select role (shipper or driver) and provide business details
+4. Protected routes check both authentication and profile existence
+
+### Project Structure
+```
+client/           # React frontend
+  src/
+    components/   # UI components including shadcn/ui
+    hooks/        # Custom React hooks for data fetching
+    pages/        # Route page components
+    lib/          # Utilities and query client
+server/           # Express backend
+  replit_integrations/auth/  # Replit Auth setup
+  routes.ts       # API route handlers
+  storage.ts      # Database access layer
+  db.ts           # Database connection
+shared/           # Shared code between client/server
+  schema.ts       # Drizzle table definitions
+  routes.ts       # API contract definitions with Zod
+```
+
+## External Dependencies
+
+### Database
+- PostgreSQL via `DATABASE_URL` environment variable
+- Drizzle ORM for type-safe database operations
+
+### Authentication
+- Replit Auth (OpenID Connect)
+- Requires `SESSION_SECRET` and `ISSUER_URL` environment variables
+
+### Third-Party Libraries
+- **@tanstack/react-query**: Async state management
+- **drizzle-orm/drizzle-zod**: Database ORM and validation
+- **express-session/connect-pg-simple**: Session management
+- **passport**: Authentication middleware
+- **zod**: Runtime type validation
+
+### Environment Variables Required
+- `DATABASE_URL`: PostgreSQL connection string
+- `SESSION_SECRET`: Secret for session encryption
+- `ISSUER_URL`: Replit OIDC issuer (defaults to https://replit.com/oidc)
+- `REPL_ID`: Replit environment identifier

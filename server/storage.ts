@@ -32,13 +32,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProfile(profile: InsertProfile): Promise<Profile> {
-    const [newProfile] = await db.insert(profiles).values(profile).returning();
+    const [newProfile] = await db.insert(profiles).values(profile as any).returning();
     return newProfile;
   }
 
   async updateProfile(userId: string, updates: Partial<Profile>): Promise<Profile> {
     const [updated] = await db.update(profiles)
-      .set(updates)
+      .set(updates as any)
       .where(eq(profiles.userId, userId))
       .returning();
     return updated;
@@ -49,7 +49,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDocument(doc: InsertDocument): Promise<Document> {
-    const [newDoc] = await db.insert(documents).values(doc).returning();
+    const [newDoc] = await db.insert(documents).values(doc as any).returning();
     return newDoc;
   }
 
