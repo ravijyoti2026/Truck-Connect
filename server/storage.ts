@@ -1,16 +1,22 @@
 import { db } from "./db";
 import {
-  users, profiles, loads,
+  users, profiles, loads, documents,
   type Profile, type InsertProfile,
-  type Load, type InsertLoad, type UpdateLoadRequest
+  type Load, type InsertLoad, type UpdateLoadRequest,
+  type Document, type InsertDocument
 } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
-import { authStorage } from "./replit_integrations/auth/storage"; // Reuse auth storage if needed, or extends
 
 export interface IStorage {
   // Profiles
   getProfile(userId: string): Promise<Profile | undefined>;
   createProfile(profile: InsertProfile): Promise<Profile>;
+  updateProfile(userId: string, updates: Partial<Profile>): Promise<Profile>;
+
+  // Documents
+  getDocuments(userId: string): Promise<Document[]>;
+  createDocument(doc: InsertDocument): Promise<Document>;
+  deleteDocument(id: number): Promise<void>;
 
   // Loads
   getLoads(filters?: { status?: string, userId?: string, role?: 'shipper' | 'driver' }): Promise<Load[]>;
@@ -30,6 +36,27 @@ export class DatabaseStorage implements IStorage {
     return newProfile;
   }
 
+  async updateProfile(userId: string, updates: Partial<Profile>): Promise<Profile> {
+    const [updated] = await db.update(profiles)
+      .set(updates)
+      .where(eq(profiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async getDocuments(userId: string): Promise<Document[]> {
+    return await db.select().from(documents).where(eq(documents.userId, userId));
+  }
+
+  async createDocument(doc: InsertDocument): Promise<Document> {
+    const [newDoc] = await db.insert(documents).values(doc).returning();
+    return newDoc;
+  }
+
+  async deleteDocument(id: number): Promise<void> {
+    await db.delete(documents).where(eq(documents.id, id));
+  }
+
   async getLoads(filters?: { status?: string, userId?: string, role?: 'shipper' | 'driver' }): Promise<Load[]> {
     let query = db.select().from(loads).orderBy(desc(loads.createdAt));
 
@@ -40,13 +67,7 @@ export class DatabaseStorage implements IStorage {
       }
       
       if (filters.role === 'shipper' && filters.userId) {
-        // Shipper sees their own loads
         conditions.push(eq(loads.shipperId, filters.userId));
-      } else if (filters.role === 'driver' && filters.userId) {
-        // Driver sees available loads OR loads they accepted
-        // For simplicity in list view, maybe we handle this logic in routes or simpler queries
-        // If searching for available: status='posted'
-        // If viewing my jobs: driverId=me
       }
       
       if (conditions.length > 0) {

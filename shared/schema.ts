@@ -14,6 +14,19 @@ export const profiles = pgTable("profiles", {
   role: text("role").notNull().$type<"shipper" | "driver">(),
   companyName: text("company_name").notNull(),
   phoneNumber: text("phone_number").notNull(),
+  verificationStatus: text("verification_status").notNull().default("pending").$type<"pending" | "verified" | "rejected">(),
+  driverLicenseNumber: text("driver_license_number"),
+  businessRegistrationNumber: text("business_registration_number"),
+});
+
+// Verification documents table
+export const documents = pgTable("documents", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  type: text("type").notNull().$type<"license" | "business_registration" | "insurance">(),
+  url: text("url").notNull(),
+  status: text("status").notNull().default("pending").$type<"pending" | "verified" | "rejected">(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const loads = pgTable("loads", {
@@ -31,11 +44,15 @@ export const loads = pgTable("loads", {
 
 // Schemas
 export const insertProfileSchema = createInsertSchema(profiles).omit({ id: true });
+export const insertDocumentSchema = createInsertSchema(documents).omit({ id: true, createdAt: true, status: true });
 export const insertLoadSchema = createInsertSchema(loads).omit({ id: true, createdAt: true, status: true, driverId: true });
 
 // Explicit Types
 export type Profile = typeof profiles.$inferSelect;
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
+
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = z.infer<typeof insertDocumentSchema>;
 
 export type Load = typeof loads.$inferSelect;
 export type InsertLoad = z.infer<typeof insertLoadSchema>;

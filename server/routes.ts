@@ -167,5 +167,37 @@ export async function registerRoutes(
     }
   });
 
+  // Document Routes
+  app.get(api.documents.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    const userId = (req.user as any).claims.sub;
+    const docs = await storage.getDocuments(userId);
+    res.json(docs);
+  });
+
+  app.post(api.documents.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    try {
+      const userId = (req.user as any).claims.sub;
+      const input = api.documents.create.input.parse({ ...req.body, userId });
+      const doc = await storage.createDocument(input);
+      res.status(201).json(doc);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.delete(api.documents.delete.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    await storage.deleteDocument(Number(req.params.id));
+    res.status(204).send();
+  });
+
   return httpServer;
 }

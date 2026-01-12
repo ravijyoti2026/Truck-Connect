@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertLoadSchema, insertProfileSchema, loads, profiles } from './schema';
+import { insertLoadSchema, insertProfileSchema, loads, profiles, documents } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -40,7 +40,7 @@ export const api = {
       path: '/api/loads',
       input: z.object({
         status: z.enum(["posted", "in_progress", "delivered", "cancelled"]).optional(),
-        role: z.enum(["shipper", "driver"]).optional(), // 'shipper' sees their own, 'driver' sees available
+        role: z.enum(["shipper", "driver"]).optional(),
       }).optional(),
       responses: {
         200: z.array(z.custom<typeof loads.$inferSelect>()),
@@ -64,7 +64,7 @@ export const api = {
       },
     },
     update: {
-      method: 'PATCH' as const, // Using PATCH for partial updates
+      method: 'PATCH' as const,
       path: '/api/loads/:id',
       input: insertLoadSchema.partial().extend({
         status: z.enum(["posted", "in_progress", "delivered", "cancelled"]).optional(),
@@ -77,7 +77,37 @@ export const api = {
       },
     },
   },
-};
+  documents: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/documents',
+      responses: {
+        200: z.array(z.custom<typeof documents.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/documents',
+      input: z.object({
+        userId: z.string(),
+        type: z.enum(["license", "business_registration", "insurance"]),
+        url: z.string(),
+      }),
+      responses: {
+        201: z.custom<typeof documents.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/documents/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+} as const;
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {
   let url = path;
