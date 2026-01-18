@@ -107,16 +107,9 @@ export async function registerRoutes(
     if (role === 'shipper') {
         result = await storage.getLoads({ role: 'shipper', userId });
     } else if (role === 'driver') {
-         // Custom query for driver
-         if (status === 'posted') {
-             // Available loads
-             const allLoads = await storage.getLoads();
-             result = allLoads.filter(l => l.status === 'posted');
-         } else {
-             // My active loads
-             const allLoads = await storage.getLoads();
-             result = allLoads.filter(l => l.driverId === userId);
-         }
+         // For drivers: return posted loads (available) + loads assigned to them
+         const allLoads = await storage.getLoads();
+         result = allLoads.filter(l => l.status === 'posted' || l.driverId === userId);
     } else {
         result = await storage.getLoads({ status });
     }

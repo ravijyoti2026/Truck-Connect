@@ -18,6 +18,10 @@ export function LoadCard({ load, isDashboard = false }: LoadCardProps) {
   const { user } = useAuth();
   const { mutate, isPending } = useUpdateLoad();
 
+  const totalPrice = parseFloat(load.price?.toString() || "0");
+  const driverPrice = totalPrice * 0.85;
+  const displayPrice = profile?.role === "driver" ? driverPrice : totalPrice;
+
   const handleBookLoad = () => {
     if (!user) return;
     mutate({ 
@@ -55,9 +59,17 @@ export function LoadCard({ load, isDashboard = false }: LoadCardProps) {
             </Badge>
             <span>• Posted {formatDistanceToNow(new Date(load.createdAt || ""), { addSuffix: true })}</span>
           </div>
-          <div className="text-xl font-bold font-display text-primary flex items-center">
-            <DollarSign className="w-5 h-5" />
-            {load.price}
+          <div className="text-right">
+            <div className="text-xl font-bold font-display text-primary flex items-center">
+              <DollarSign className="w-5 h-5" />
+              {displayPrice.toFixed(2)}
+            </div>
+            {profile?.role === "driver" && (
+              <div className="text-xs text-muted-foreground">Your earnings</div>
+            )}
+            {profile?.role === "shipper" && (
+              <div className="text-xs text-muted-foreground">Total cost</div>
+            )}
           </div>
         </div>
         

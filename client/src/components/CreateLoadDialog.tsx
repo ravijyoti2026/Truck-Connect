@@ -98,7 +98,7 @@ export function CreateLoadDialog() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="price">Price ($)</Label>
+              <Label htmlFor="price">Total Price ($)</Label>
               <Input 
                 id="price" 
                 type="number"
@@ -108,6 +108,23 @@ export function CreateLoadDialog() {
               />
             </div>
           </div>
+
+          {formData.price && parseFloat(formData.price) > 0 && (
+            <div className="bg-muted/50 p-3 rounded-lg space-y-2 text-sm" data-testid="commission-breakdown">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Total you pay:</span>
+                <span className="font-medium">${parseFloat(formData.price).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Platform fee (15%):</span>
+                <span className="font-medium text-orange-600">-${(parseFloat(formData.price) * 0.15).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between border-t pt-2">
+                <span className="text-muted-foreground">Driver receives:</span>
+                <span className="font-semibold text-green-600">${(parseFloat(formData.price) * 0.85).toFixed(2)}</span>
+              </div>
+            </div>
+          )}
 
           <Button type="submit" className="w-full" disabled={isPending}>
             {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
