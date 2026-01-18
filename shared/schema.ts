@@ -51,6 +51,8 @@ export const transactions = pgTable("transactions", {
   shipperId: varchar("shipper_id").notNull().references(() => users.id),
   driverId: varchar("driver_id").notNull().references(() => users.id),
   amount: numeric("amount").notNull(),
+  commission: numeric("commission").notNull(),
+  netAmount: numeric("net_amount").notNull(),
   type: text("type").notNull().$type<"payment" | "payout">(),
   status: text("status").notNull().default("pending").$type<"pending" | "completed" | "failed">(),
   createdAt: timestamp("created_at").defaultNow(),

@@ -216,10 +216,16 @@ export async function registerRoutes(
       const load = await storage.getLoad(input.loadId);
       if (!load) return res.status(404).json({ message: "Load not found" });
 
+      const amount = parseFloat(input.amount);
+      const commission = amount * 0.15;
+      const netAmount = amount - commission;
+
       const transaction = await storage.createTransaction({
         ...input,
         shipperId: load.shipperId,
         driverId: load.driverId!,
+        commission: commission.toString(),
+        netAmount: netAmount.toString(),
         status: "completed",
       });
 
