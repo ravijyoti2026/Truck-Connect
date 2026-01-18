@@ -135,18 +135,22 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).send();
     try {
       const userId = (req.user as any).claims.sub;
-      const input = api.loads.create.input.parse(req.body);
+      const bodySchema = api.loads.create.input.extend({
+        weight: z.coerce.number(),
+        price: z.coerce.string(),
+      });
+      const input = bodySchema.parse(req.body);
       const load = await storage.createLoad({ ...input, shipperId: userId });
       res.status(201).json(load);
     } catch (err) {
-        console.error(err);
+        console.error("Load creation error:", err);
       if (err instanceof z.ZodError) {
         return res.status(400).json({
           message: err.errors[0].message,
           field: err.errors[0].path.join('.'),
         });
       }
-      throw err;
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 
