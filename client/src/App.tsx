@@ -18,20 +18,21 @@ import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
-  const { data: profile, isLoading: isProfileLoading } = useProfile();
+  const { data: profile, isLoading: isProfileLoading, isFetching: isProfileFetching } = useProfile();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
     // 1. Not logged in -> Landing
     // 2. Logged in but no profile -> Onboarding
+    // Wait for any fetching to complete before redirecting
     if (!isLoading && !user) {
       setLocation("/");
-    } else if (!isLoading && user && !isProfileLoading && !profile) {
+    } else if (!isLoading && user && !isProfileLoading && !isProfileFetching && !profile) {
       setLocation("/onboarding");
     }
-  }, [user, isLoading, profile, isProfileLoading, setLocation]);
+  }, [user, isLoading, profile, isProfileLoading, isProfileFetching, setLocation]);
 
-  if (isLoading || isProfileLoading) {
+  if (isLoading || isProfileLoading || isProfileFetching) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
