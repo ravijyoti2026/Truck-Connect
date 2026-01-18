@@ -7,7 +7,8 @@ import {
   LayoutDashboard, 
   Settings, 
   LogOut, 
-  UserCircle 
+  UserCircle,
+  Wallet 
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -42,6 +43,16 @@ export function Navigation() {
           </Button>
         </Link>
         
+        <Link href="/payments">
+          <Button 
+            variant={location === "/payments" ? "secondary" : "ghost"} 
+            className="w-full justify-start gap-3 text-base h-12 font-medium"
+          >
+            <Wallet className="w-5 h-5" />
+            Payments
+          </Button>
+        </Link>
+
         <Link href="/profile">
           <Button 
             variant={location === "/profile" ? "secondary" : "ghost"} 

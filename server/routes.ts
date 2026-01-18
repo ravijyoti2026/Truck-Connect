@@ -135,7 +135,8 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).send();
     try {
       const userId = (req.user as any).claims.sub;
-      const bodySchema = api.loads.create.input.extend({
+      // Omit shipperId from body validation since we get it from session
+      const bodySchema = api.loads.create.input.omit({ shipperId: true }).extend({
         weight: z.coerce.number(),
         price: z.coerce.string(),
       });
@@ -145,10 +146,7 @@ export async function registerRoutes(
     } catch (err) {
         console.error("Load creation error:", err);
       if (err instanceof z.ZodError) {
-        return res.status(400).json({
-          message: err.errors[0].message,
-          field: err.errors[0].path.join('.'),
-        });
+        return res.status(400).json(err.errors);
       }
       res.status(500).json({ message: "Internal server error" });
     }

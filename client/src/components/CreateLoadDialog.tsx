@@ -30,7 +30,7 @@ export function CreateLoadDialog() {
       return;
     }
 
-    mutate({ ...formData, weight: Number(formData.weight), price: formData.price?.toString() } as InsertLoad, {
+    mutate({ origin: formData.origin!, destination: formData.destination!, cargoDetails: formData.cargoDetails!, weight: Number(formData.weight), price: formData.price?.toString() ?? "0" }, {
       onSuccess: () => {
         setOpen(false);
         setFormData({ origin: "", destination: "", cargoDetails: "", weight: undefined, price: undefined });

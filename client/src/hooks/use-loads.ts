@@ -45,24 +45,27 @@ export function useLoad(id: number) {
 export function useCreateLoad() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: InsertLoad) => {
-      // Coerce numerics for form handling
+    mutationFn: async (data: Omit<InsertLoad, 'shipperId'>) => {
+      // Coerce numerics for form handling - shipperId is set server-side from session
       const payload = {
-        ...data,
+        origin: data.origin,
+        destination: data.destination,
+        cargoDetails: data.cargoDetails,
         weight: Number(data.weight),
-        price: String(data.price), // backend expects numeric/string for price
+        price: String(data.price),
       };
-
-      const validated = api.loads.create.input.parse(payload);
       
       const res = await fetch(api.loads.create.path, {
         method: api.loads.create.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated),
+        body: JSON.stringify(payload),
         credentials: "include",
       });
       
-      if (!res.ok) throw new Error("Failed to create load");
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(JSON.stringify(error));
+      }
       return api.loads.create.responses[201].parse(await res.json());
     },
     onSuccess: () => {
