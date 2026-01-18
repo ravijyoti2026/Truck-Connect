@@ -142,6 +142,20 @@ export const api = {
       },
     },
   },
+  platform: {
+    stats: {
+      method: 'GET' as const,
+      path: '/api/platform/stats',
+      responses: {
+        200: z.object({
+          totalTransactions: z.number(),
+          totalVolume: z.number(),
+          totalCommission: z.number(),
+          transactions: z.array(z.custom<typeof transactions.$inferSelect>()),
+        }),
+      },
+    },
+  },
 } as const;
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

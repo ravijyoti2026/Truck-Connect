@@ -27,6 +27,7 @@ export interface IStorage {
 
   // Transactions
   getTransactions(userId: string): Promise<Transaction[]>;
+  getAllTransactions(): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
 }
 
@@ -105,6 +106,10 @@ export class DatabaseStorage implements IStorage {
 
   async getTransactions(userId: string): Promise<Transaction[]> {
     return await db.select().from(transactions).where(or(eq(transactions.shipperId, userId), eq(transactions.driverId, userId))).orderBy(desc(transactions.createdAt));
+  }
+
+  async getAllTransactions(): Promise<Transaction[]> {
+    return await db.select().from(transactions).orderBy(desc(transactions.createdAt));
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {

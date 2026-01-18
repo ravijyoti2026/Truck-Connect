@@ -264,5 +264,22 @@ export async function registerRoutes(
     }
   });
 
+  // Platform Stats Route (for platform owner to see commission earnings)
+  app.get(api.platform.stats.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const allTransactions = await storage.getAllTransactions();
+    
+    const totalVolume = allTransactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+    const totalCommission = allTransactions.reduce((sum, t) => sum + parseFloat(t.commission), 0);
+    
+    res.json({
+      totalTransactions: allTransactions.length,
+      totalVolume,
+      totalCommission,
+      transactions: allTransactions,
+    });
+  });
+
   return httpServer;
 }

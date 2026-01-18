@@ -14,6 +14,7 @@ import Dashboard from "@/pages/Dashboard";
 import OnboardingPage from "@/pages/OnboardingPage";
 import ProfilePage from "@/pages/ProfilePage";
 import PaymentsPage from "@/pages/PaymentsPage";
+import PlatformPage from "@/pages/PlatformPage";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -92,6 +93,10 @@ function Router() {
 
       <Route path="/profile">
         <ProtectedRoute component={ProfilePage} />
+      </Route>
+
+      <Route path="/platform">
+        <ProtectedRoute component={PlatformPage} />
       </Route>
 
       <Route component={NotFound} />
