@@ -102,6 +102,14 @@ shared/           # Shared code between client/server
 - `CreateLoadDialog.tsx` - Load creation with location coordinate capture
 - `LoadDetailDialog.tsx` - Shipper load detail view with status tracking and location info
 
+### Document Upload System
+- **Shippers** must upload: Business license (required during onboarding)
+- **Drivers** must upload: Driving license (required), Company information (optional)
+- File types: JPG, PNG, PDF only (max 10MB)
+- Files stored in `/uploads` directory with authenticated access
+- Document types: `business_license`, `driving_license`, `company_info`, `insurance`
+- API endpoint: `POST /api/documents/upload` (multipart/form-data)
+
 ### Distance Filtering Logic
 - Uses Haversine formula for accurate distance calculation (miles)
 - Loads without coordinates are always included in results
