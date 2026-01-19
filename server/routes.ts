@@ -344,10 +344,30 @@ export async function registerRoutes(
     });
   });
 
-  // File Upload Route for documents
-  app.post("/api/documents/upload", upload.single("file"), async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).send();
-    
+  // Auth middleware for file uploads (must run before multer)
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    next();
+  };
+
+  // File Upload Route for documents - auth check BEFORE multer
+  app.post("/api/documents/upload", requireAuth, (req, res, next) => {
+    upload.single("file")(req, res, (err) => {
+      if (err) {
+        // Handle multer errors
+        if (err.message.includes("Invalid file type")) {
+          return res.status(400).json({ message: err.message });
+        }
+        if (err.code === "LIMIT_FILE_SIZE") {
+          return res.status(400).json({ message: "File too large. Maximum size is 10MB" });
+        }
+        return res.status(400).json({ message: err.message || "File upload error" });
+      }
+      next();
+    });
+  }, async (req, res) => {
     try {
       const userId = (req.user as any).claims.sub;
       const file = req.file;

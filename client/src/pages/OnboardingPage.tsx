@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCreateProfile } from "@/hooks/use-profile";
 import { useLocation } from "wouter";
@@ -8,8 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Progress } from "@/components/ui/progress";
-import { Truck, Building2, Loader2, CheckCircle, Sparkles } from "lucide-react";
+import { Truck, Building2, Loader2, CheckCircle, Sparkles, Upload, FileText, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+interface FileUpload {
+  file: File;
+  name: string;
+}
 
 export default function OnboardingPage() {
   const { user } = useAuth();
@@ -22,6 +27,18 @@ export default function OnboardingPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
   const [redirectProgress, setRedirectProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  
+  // Shipper documents
+  const [businessLicense, setBusinessLicense] = useState<FileUpload | null>(null);
+  
+  // Driver documents
+  const [drivingLicense, setDrivingLicense] = useState<FileUpload | null>(null);
+  const [companyInfo, setCompanyInfo] = useState<FileUpload | null>(null);
+  
+  const businessLicenseRef = useRef<HTMLInputElement>(null);
+  const drivingLicenseRef = useRef<HTMLInputElement>(null);
+  const companyInfoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (showSuccess) {
@@ -39,7 +56,52 @@ export default function OnboardingPage() {
     }
   }, [showSuccess, setLocation]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const uploadDocument = async (file: File, type: string): Promise<boolean> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("type", type);
+    
+    try {
+      const response = await fetch("/api/documents/upload", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Upload failed");
+      }
+      
+      return true;
+    } catch (err) {
+      console.error("Upload error:", err);
+      return false;
+    }
+  };
+
+  const handleFileChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    setter: (file: FileUpload | null) => void
+  ) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const allowedTypes = ["image/jpeg", "image/png", "image/jpg", "application/pdf"];
+      if (!allowedTypes.includes(file.type)) {
+        toast({ title: "Invalid file", description: "Only JPG, PNG, and PDF files are allowed", variant: "destructive" });
+        return;
+      }
+      // Validate file size (10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        toast({ title: "File too large", description: "Maximum file size is 10MB", variant: "destructive" });
+        return;
+      }
+      setter({ file, name: file.name });
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
 
@@ -48,11 +110,60 @@ export default function OnboardingPage() {
       return;
     }
 
+    // Validate required documents
+    if (role === "shipper" && !businessLicense) {
+      toast({ title: "Document required", description: "Please upload your business license", variant: "destructive" });
+      return;
+    }
+
+    if (role === "driver" && !drivingLicense) {
+      toast({ title: "Document required", description: "Please upload your driving license", variant: "destructive" });
+      return;
+    }
+
     mutate(
       { userId: user.id, role, companyName, phoneNumber },
       {
-        onSuccess: () => {
-          setShowSuccess(true);
+        onSuccess: async () => {
+          // Upload documents after profile is created
+          setIsUploading(true);
+          let allUploadsSuccessful = true;
+          
+          try {
+            if (role === "shipper" && businessLicense) {
+              const success = await uploadDocument(businessLicense.file, "business_license");
+              if (!success) {
+                allUploadsSuccessful = false;
+                toast({ title: "Upload Failed", description: "Failed to upload business license. Please try again.", variant: "destructive" });
+              }
+            }
+            
+            if (role === "driver") {
+              if (drivingLicense) {
+                const success = await uploadDocument(drivingLicense.file, "driving_license");
+                if (!success) {
+                  allUploadsSuccessful = false;
+                  toast({ title: "Upload Failed", description: "Failed to upload driving license. Please try again.", variant: "destructive" });
+                }
+              }
+              if (companyInfo) {
+                const success = await uploadDocument(companyInfo.file, "company_info");
+                if (!success) {
+                  // Company info is optional, so just warn
+                  toast({ title: "Upload Warning", description: "Failed to upload company documents. You can add them later.", variant: "destructive" });
+                }
+              }
+            }
+            
+            // Only show success if all required uploads succeeded
+            if (allUploadsSuccessful) {
+              setShowSuccess(true);
+            }
+          } catch (err) {
+            toast({ title: "Upload Error", description: "Failed to upload documents. Please try again.", variant: "destructive" });
+          } finally {
+            setIsUploading(false);
+          }
         },
         onError: (err) => {
           toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -187,9 +298,149 @@ export default function OnboardingPage() {
               />
             </div>
 
-            <Button type="submit" className="w-full h-11 text-base" disabled={isPending}>
-              {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Complete Setup
+            {/* Document Upload Section */}
+            <div className="space-y-4 pt-2 border-t">
+              <Label className="text-base">Required Documents</Label>
+              <p className="text-sm text-muted-foreground">
+                Upload your verification documents (JPG, PNG, or PDF, max 10MB)
+              </p>
+              
+              {role === "shipper" && (
+                <div className="space-y-2">
+                  <Label htmlFor="businessLicense">Business License *</Label>
+                  <input
+                    type="file"
+                    ref={businessLicenseRef}
+                    className="hidden"
+                    accept=".jpg,.jpeg,.png,.pdf"
+                    onChange={(e) => handleFileChange(e, setBusinessLicense)}
+                    data-testid="input-business-license"
+                  />
+                  {businessLicense ? (
+                    <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+                      <FileText className="w-4 h-4 text-primary" />
+                      <span className="text-sm flex-1 truncate">{businessLicense.name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setBusinessLicense(null);
+                          if (businessLicenseRef.current) businessLicenseRef.current.value = "";
+                        }}
+                        data-testid="button-remove-business-license"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => businessLicenseRef.current?.click()}
+                      data-testid="button-upload-business-license"
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload Business License
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {role === "driver" && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="drivingLicense">Driving License *</Label>
+                    <input
+                      type="file"
+                      ref={drivingLicenseRef}
+                      className="hidden"
+                      accept=".jpg,.jpeg,.png,.pdf"
+                      onChange={(e) => handleFileChange(e, setDrivingLicense)}
+                      data-testid="input-driving-license"
+                    />
+                    {drivingLicense ? (
+                      <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+                        <FileText className="w-4 h-4 text-primary" />
+                        <span className="text-sm flex-1 truncate">{drivingLicense.name}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setDrivingLicense(null);
+                            if (drivingLicenseRef.current) drivingLicenseRef.current.value = "";
+                          }}
+                          data-testid="button-remove-driving-license"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => drivingLicenseRef.current?.click()}
+                        data-testid="button-upload-driving-license"
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        Upload Driving License
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="companyInfo">Company Information (Optional)</Label>
+                    <p className="text-xs text-muted-foreground">
+                      If you work for a trucking company, upload their business documents
+                    </p>
+                    <input
+                      type="file"
+                      ref={companyInfoRef}
+                      className="hidden"
+                      accept=".jpg,.jpeg,.png,.pdf"
+                      onChange={(e) => handleFileChange(e, setCompanyInfo)}
+                      data-testid="input-company-info"
+                    />
+                    {companyInfo ? (
+                      <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+                        <FileText className="w-4 h-4 text-primary" />
+                        <span className="text-sm flex-1 truncate">{companyInfo.name}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setCompanyInfo(null);
+                            if (companyInfoRef.current) companyInfoRef.current.value = "";
+                          }}
+                          data-testid="button-remove-company-info"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => companyInfoRef.current?.click()}
+                        data-testid="button-upload-company-info"
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        Upload Company Documents
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <Button type="submit" className="w-full h-11 text-base" disabled={isPending || isUploading}>
+              {(isPending || isUploading) ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {isUploading ? "Uploading Documents..." : "Complete Setup"}
             </Button>
           </form>
         </CardContent>
