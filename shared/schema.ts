@@ -37,6 +37,10 @@ export const loads = pgTable("loads", {
   driverId: varchar("driver_id").references(() => users.id),
   origin: text("origin").notNull(),
   destination: text("destination").notNull(),
+  originLat: numeric("origin_lat"),
+  originLng: numeric("origin_lng"),
+  destinationLat: numeric("destination_lat"),
+  destinationLng: numeric("destination_lng"),
   cargoDetails: text("cargo_details").notNull(),
   weight: integer("weight").notNull(), // in lbs
   price: numeric("price").notNull(), // in dollars
