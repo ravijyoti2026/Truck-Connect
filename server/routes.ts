@@ -86,22 +86,32 @@ export async function registerRoutes(
     }
   });
 
+  // Haversine distance calculation in miles
+  function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const R = 3959; // Earth radius in miles
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
   // Load Routes
   app.get(api.loads.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).send();
     
-    // Check if user is shipper or driver? 
-    // For MVP, passing role query param or deducing from profile is better. 
-    // But route params are optional.
-    
-    // Let's rely on simple query params for now, validated by schema
     const status = req.query.status as string | undefined;
     const role = req.query.role as 'shipper' | 'driver' | undefined;
     const userId = (req.user as any).claims.sub;
-
-    // Custom logic:
-    // If role is shipper, return loads where shipperId = me
-    // If role is driver, return loads where status = posted OR driverId = me
+    
+    // Location-based filtering params
+    const originLat = req.query.originLat ? parseFloat(req.query.originLat as string) : undefined;
+    const originLng = req.query.originLng ? parseFloat(req.query.originLng as string) : undefined;
+    const destinationLat = req.query.destinationLat ? parseFloat(req.query.destinationLat as string) : undefined;
+    const destinationLng = req.query.destinationLng ? parseFloat(req.query.destinationLng as string) : undefined;
+    const radiusMiles = req.query.radiusMiles ? parseFloat(req.query.radiusMiles as string) : 100;
     
     let result;
     if (role === 'shipper') {
@@ -110,6 +120,29 @@ export async function registerRoutes(
          // For drivers: return posted loads (available) + loads assigned to them
          const allLoads = await storage.getLoads();
          result = allLoads.filter(l => l.status === 'posted' || l.driverId === userId);
+         
+         // Apply location filter if provided
+         if (originLat !== undefined && originLng !== undefined) {
+           result = result.filter(load => {
+             if (!load.originLat || !load.originLng) return true; // Include loads without coordinates
+             const distance = haversineDistance(
+               originLat, originLng,
+               parseFloat(load.originLat), parseFloat(load.originLng)
+             );
+             return distance <= radiusMiles;
+           });
+         }
+         
+         if (destinationLat !== undefined && destinationLng !== undefined) {
+           result = result.filter(load => {
+             if (!load.destinationLat || !load.destinationLng) return true;
+             const distance = haversineDistance(
+               destinationLat, destinationLng,
+               parseFloat(load.destinationLat), parseFloat(load.destinationLng)
+             );
+             return distance <= radiusMiles;
+           });
+         }
     } else {
         result = await storage.getLoads({ status });
     }
@@ -132,6 +165,10 @@ export async function registerRoutes(
       const bodySchema = api.loads.create.input.omit({ shipperId: true }).extend({
         weight: z.coerce.number(),
         price: z.coerce.string(),
+        originLat: z.coerce.string().optional(),
+        originLng: z.coerce.string().optional(),
+        destinationLat: z.coerce.string().optional(),
+        destinationLng: z.coerce.string().optional(),
       });
       const input = bodySchema.parse(req.body);
       const load = await storage.createLoad({ ...input, shipperId: userId });

@@ -7,19 +7,35 @@ import { Label } from "@/components/ui/label";
 import { useCreateLoad } from "@/hooks/use-loads";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, PackagePlus } from "lucide-react";
-import { type InsertLoad } from "@shared/schema";
+import { PlacesAutocomplete } from "./PlacesAutocomplete";
+
+interface LoadFormData {
+  origin: string;
+  destination: string;
+  cargoDetails: string;
+  weight: number | undefined;
+  price: string | undefined;
+  originLat: number | undefined;
+  originLng: number | undefined;
+  destinationLat: number | undefined;
+  destinationLng: number | undefined;
+}
 
 export function CreateLoadDialog() {
   const [open, setOpen] = useState(false);
   const { mutate, isPending } = useCreateLoad();
   const { toast } = useToast();
 
-  const [formData, setFormData] = useState<Partial<InsertLoad>>({
+  const [formData, setFormData] = useState<LoadFormData>({
     origin: "",
     destination: "",
     cargoDetails: "",
     weight: undefined,
     price: undefined,
+    originLat: undefined,
+    originLng: undefined,
+    destinationLat: undefined,
+    destinationLng: undefined,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -30,10 +46,20 @@ export function CreateLoadDialog() {
       return;
     }
 
-    mutate({ origin: formData.origin!, destination: formData.destination!, cargoDetails: formData.cargoDetails!, weight: Number(formData.weight), price: formData.price?.toString() ?? "0" }, {
+    mutate({ 
+      origin: formData.origin!, 
+      destination: formData.destination!, 
+      cargoDetails: formData.cargoDetails!, 
+      weight: Number(formData.weight), 
+      price: formData.price?.toString() ?? "0",
+      originLat: formData.originLat?.toString(),
+      originLng: formData.originLng?.toString(),
+      destinationLat: formData.destinationLat?.toString(),
+      destinationLng: formData.destinationLng?.toString(),
+    }, {
       onSuccess: () => {
         setOpen(false);
-        setFormData({ origin: "", destination: "", cargoDetails: "", weight: undefined, price: undefined });
+        setFormData({ origin: "", destination: "", cargoDetails: "", weight: undefined, price: undefined, originLat: undefined, originLng: undefined, destinationLat: undefined, destinationLng: undefined });
         toast({ title: "Success", description: "Load posted successfully" });
       },
       onError: (err) => {
@@ -58,20 +84,20 @@ export function CreateLoadDialog() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="origin">Origin</Label>
-              <Input 
-                id="origin" 
-                placeholder="City, State" 
-                value={formData.origin}
-                onChange={(e) => setFormData({...formData, origin: e.target.value})}
+              <PlacesAutocomplete 
+                value={formData.origin || ""}
+                onChange={(value, lat, lng) => setFormData({...formData, origin: value, originLat: lat, originLng: lng})}
+                placeholder="City, State"
+                data-testid="input-origin"
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="destination">Destination</Label>
-              <Input 
-                id="destination" 
-                placeholder="City, State" 
-                value={formData.destination}
-                onChange={(e) => setFormData({...formData, destination: e.target.value})}
+              <PlacesAutocomplete 
+                value={formData.destination || ""}
+                onChange={(value, lat, lng) => setFormData({...formData, destination: value, destinationLat: lat, destinationLng: lng})}
+                placeholder="City, State"
+                data-testid="input-destination"
               />
             </div>
           </div>

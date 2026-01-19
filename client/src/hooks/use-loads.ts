@@ -5,10 +5,15 @@ import { type InsertLoad } from "@shared/schema";
 interface LoadFilters {
   status?: "posted" | "in_progress" | "delivered" | "cancelled";
   role?: "shipper" | "driver";
+  originLat?: number;
+  originLng?: number;
+  destinationLat?: number;
+  destinationLng?: number;
+  radiusMiles?: number;
 }
 
 export function useLoads(filters?: LoadFilters) {
-  const queryKey = [api.loads.list.path, filters?.status, filters?.role];
+  const queryKey = [api.loads.list.path, filters?.status, filters?.role, filters?.originLat, filters?.originLng, filters?.radiusMiles];
   
   return useQuery({
     queryKey,
@@ -17,6 +22,11 @@ export function useLoads(filters?: LoadFilters) {
       const params = new URLSearchParams();
       if (filters?.status) params.append("status", filters.status);
       if (filters?.role) params.append("role", filters.role);
+      if (filters?.originLat !== undefined) params.append("originLat", String(filters.originLat));
+      if (filters?.originLng !== undefined) params.append("originLng", String(filters.originLng));
+      if (filters?.destinationLat !== undefined) params.append("destinationLat", String(filters.destinationLat));
+      if (filters?.destinationLng !== undefined) params.append("destinationLng", String(filters.destinationLng));
+      if (filters?.radiusMiles !== undefined) params.append("radiusMiles", String(filters.radiusMiles));
       
       if (params.toString()) {
         url += `?${params.toString()}`;
@@ -42,17 +52,32 @@ export function useLoad(id: number) {
   });
 }
 
+interface CreateLoadData {
+  origin: string;
+  destination: string;
+  cargoDetails: string;
+  weight: number;
+  price: string;
+  originLat?: string;
+  originLng?: string;
+  destinationLat?: string;
+  destinationLng?: string;
+}
+
 export function useCreateLoad() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: Omit<InsertLoad, 'shipperId'>) => {
-      // Coerce numerics for form handling - shipperId is set server-side from session
+    mutationFn: async (data: CreateLoadData) => {
       const payload = {
         origin: data.origin,
         destination: data.destination,
         cargoDetails: data.cargoDetails,
         weight: Number(data.weight),
         price: String(data.price),
+        originLat: data.originLat,
+        originLng: data.originLng,
+        destinationLat: data.destinationLat,
+        destinationLng: data.destinationLng,
       };
       
       const res = await fetch(api.loads.create.path, {
