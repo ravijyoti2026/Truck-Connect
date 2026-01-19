@@ -7,6 +7,39 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { loads, profiles } from "@shared/schema";
 import { db } from "./db";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+// Configure multer for file uploads
+const uploadDir = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const fileStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname);
+    cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+  },
+});
+
+const upload = multer({
+  storage: fileStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ["image/jpeg", "image/png", "image/jpg", "application/pdf"];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Invalid file type. Only JPG, PNG, and PDF are allowed."));
+    }
+  },
+});
 
 // Test user ID for seeding
 const TEST_SHIPPER_ID = "test-shipper-001";
@@ -310,6 +343,49 @@ export async function registerRoutes(
       transactions: allTransactions,
     });
   });
+
+  // File Upload Route for documents
+  app.post("/api/documents/upload", upload.single("file"), async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    try {
+      const userId = (req.user as any).claims.sub;
+      const file = req.file;
+      const documentType = req.body.type as "business_license" | "driving_license" | "company_info" | "insurance";
+      
+      if (!file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      
+      if (!documentType) {
+        return res.status(400).json({ message: "Document type is required" });
+      }
+      
+      const validTypes = ["business_license", "driving_license", "company_info", "insurance"];
+      if (!validTypes.includes(documentType)) {
+        return res.status(400).json({ message: "Invalid document type" });
+      }
+      
+      // Create document record
+      const doc = await storage.createDocument({
+        userId,
+        type: documentType,
+        url: `/uploads/${file.filename}`,
+        fileName: file.originalname,
+      });
+      
+      res.status(201).json(doc);
+    } catch (err) {
+      console.error("Document upload error:", err);
+      res.status(500).json({ message: "Failed to upload document" });
+    }
+  });
+
+  // Serve uploaded files statically
+  app.use("/uploads", (req, res, next) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    next();
+  }, (await import("express")).static(uploadDir));
 
   return httpServer;
 }

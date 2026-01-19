@@ -25,8 +25,9 @@ export const profiles = pgTable("profiles", {
 export const documents = pgTable("documents", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  type: text("type").notNull().$type<"license" | "business_registration" | "insurance">(),
+  type: text("type").notNull().$type<"business_license" | "driving_license" | "company_info" | "insurance">(),
   url: text("url").notNull(),
+  fileName: text("file_name"),
   status: text("status").notNull().default("pending").$type<"pending" | "verified" | "rejected">(),
   createdAt: timestamp("created_at").defaultNow(),
 });
