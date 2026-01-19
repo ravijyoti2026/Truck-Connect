@@ -94,11 +94,13 @@ shared/           # Shared code between client/server
 - **Geolocation Feature**: "Use my location" button for drivers to find loads near them
 - **Dashboard Stats Cards**: Visual cards showing key metrics (loads count, earnings, etc.)
 - **Onboarding Success Screen**: Animated success screen with progress bar and auto-redirect to dashboard
+- **Shipper Load Tracking**: Shippers can view detailed load info with status progress, locations (with Google Maps links), and driver assignment status
 
 ### Key Components
 - `PlacesAutocomplete.tsx` - Google Places autocomplete input component
 - `LoadSearchFilters.tsx` - Driver search filters with location + radius controls
 - `CreateLoadDialog.tsx` - Load creation with location coordinate capture
+- `LoadDetailDialog.tsx` - Shipper load detail view with status tracking and location info
 
 ### Distance Filtering Logic
 - Uses Haversine formula for accurate distance calculation (miles)
