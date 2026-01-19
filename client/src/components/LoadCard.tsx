@@ -7,6 +7,7 @@ import { useUpdateLoad } from "@/hooks/use-loads";
 import { useProfile } from "@/hooks/use-profile";
 import { useAuth } from "@/hooks/use-auth";
 import { formatDistanceToNow } from "date-fns";
+import { LoadDetailDialog } from "./LoadDetailDialog";
 
 interface LoadCardProps {
   load: Load;
@@ -121,12 +122,15 @@ export function LoadCard({ load, isDashboard = false }: LoadCardProps) {
           </Button>
         )}
 
-        {/* Shipper Actions (Read Only mostly, maybe details link later) */}
+        {/* Shipper Actions - View Load Details */}
         {profile?.role === "shipper" && (
-          <div className="w-full text-center text-sm text-muted-foreground">
-            {load.status === 'posted' ? 'Waiting for driver...' : 
-             load.status === 'in_progress' ? 'Driver is en route' :
-             'Completed'}
+          <div className="w-full flex items-center justify-between gap-2">
+            <span className="text-sm text-muted-foreground">
+              {load.status === 'posted' ? 'Waiting for driver...' : 
+               load.status === 'in_progress' ? 'Driver is en route' :
+               load.status === 'delivered' ? 'Completed' : 'Cancelled'}
+            </span>
+            <LoadDetailDialog load={load} />
           </div>
         )}
       </CardFooter>
