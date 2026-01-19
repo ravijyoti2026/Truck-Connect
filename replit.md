@@ -106,3 +106,13 @@ shared/           # Shared code between client/server
 - Uses Haversine formula for accurate distance calculation (miles)
 - Loads without coordinates are always included in results
 - Location filters only apply when driver explicitly sets search criteria
+
+### Mobile App Support (PWA + Capacitor)
+- **Progressive Web App (PWA)**: Users can install the app directly from their browser
+  - manifest.json in client/public/ defines app metadata
+  - sw.js provides offline caching support
+  - Works on iOS Safari ("Add to Home Screen") and Android Chrome
+- **Capacitor Configuration**: Set up for native app store builds
+  - Config: capacitor.config.ts with appId "com.freightflow.app"
+  - To build for stores: `npm run build` then `npx cap sync`
+  - Requires Android Studio (Android) and Xcode on Mac (iOS)
