@@ -83,3 +83,24 @@ shared/           # Shared code between client/server
 - `SESSION_SECRET`: Secret for session encryption
 - `ISSUER_URL`: Replit OIDC issuer (defaults to https://replit.com/oidc)
 - `REPL_ID`: Replit environment identifier
+- `VITE_GOOGLE_MAPS_API_KEY`: Google Maps API key for Places Autocomplete
+
+## Recent Changes
+
+### January 2026 - Location-Based Search & Dashboard Enhancements
+- **Location Coordinates**: Added lat/lng fields to loads schema for geographic filtering
+- **Google Places Autocomplete**: Integrated for origin/destination input (restricted to US/Canada)
+- **Driver Location Search**: Drivers can search loads by pickup/delivery location with radius slider (10-500 miles)
+- **Geolocation Feature**: "Use my location" button for drivers to find loads near them
+- **Dashboard Stats Cards**: Visual cards showing key metrics (loads count, earnings, etc.)
+- **Onboarding Success Screen**: Animated success screen with progress bar and auto-redirect to dashboard
+
+### Key Components
+- `PlacesAutocomplete.tsx` - Google Places autocomplete input component
+- `LoadSearchFilters.tsx` - Driver search filters with location + radius controls
+- `CreateLoadDialog.tsx` - Load creation with location coordinate capture
+
+### Distance Filtering Logic
+- Uses Haversine formula for accurate distance calculation (miles)
+- Loads without coordinates are always included in results
+- Location filters only apply when driver explicitly sets search criteria
