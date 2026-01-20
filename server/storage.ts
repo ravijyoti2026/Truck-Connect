@@ -11,8 +11,11 @@ import { eq, and, desc, or } from "drizzle-orm";
 export interface IStorage {
   // Profiles
   getProfile(userId: string): Promise<Profile | undefined>;
+  getProfileById(id: number): Promise<Profile | undefined>;
+  getPendingProfiles(): Promise<Profile[]>;
   createProfile(profile: InsertProfile): Promise<Profile>;
   updateProfile(userId: string, updates: Partial<Profile>): Promise<Profile>;
+  updateProfileById(id: number, updates: Partial<Profile>): Promise<Profile>;
 
   // Documents
   getDocuments(userId: string): Promise<Document[]>;
@@ -37,6 +40,15 @@ export class DatabaseStorage implements IStorage {
     return profile;
   }
 
+  async getProfileById(id: number): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
+    return profile;
+  }
+
+  async getPendingProfiles(): Promise<Profile[]> {
+    return await db.select().from(profiles).where(eq(profiles.verificationStatus, 'pending'));
+  }
+
   async createProfile(profile: InsertProfile): Promise<Profile> {
     const [newProfile] = await db.insert(profiles).values(profile as any).returning();
     return newProfile;
@@ -46,6 +58,14 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db.update(profiles)
       .set(updates as any)
       .where(eq(profiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async updateProfileById(id: number, updates: Partial<Profile>): Promise<Profile> {
+    const [updated] = await db.update(profiles)
+      .set(updates as any)
+      .where(eq(profiles.id, id))
       .returning();
     return updated;
   }

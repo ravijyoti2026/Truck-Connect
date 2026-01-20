@@ -10,6 +10,7 @@ import { db } from "./db";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { sendApprovalEmail, sendRejectionEmail } from "./email";
 
 // Configure multer for file uploads
 const uploadDir = path.join(process.cwd(), "uploads");
@@ -406,6 +407,94 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).send();
     next();
   }, (await import("express")).static(uploadDir));
+
+  // Admin Routes - List pending applications
+  app.get("/api/admin/pending", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    if (!profile || !profile.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const pendingProfiles = await storage.getPendingProfiles();
+    
+    // Get documents for each pending profile
+    const profilesWithDocs = await Promise.all(
+      pendingProfiles.map(async (p) => {
+        const docs = await storage.getDocuments(p.userId);
+        return { ...p, documents: docs };
+      })
+    );
+    
+    res.json(profilesWithDocs);
+  });
+
+  // Admin Routes - Approve application
+  app.post("/api/admin/approve/:profileId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    if (!profile || !profile.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const profileId = parseInt(req.params.profileId);
+    const targetProfile = await storage.getProfileById(profileId);
+    
+    if (!targetProfile) {
+      return res.status(404).json({ message: "Profile not found" });
+    }
+    
+    // Update profile status
+    const updatedProfile = await storage.updateProfileById(profileId, {
+      verificationStatus: "verified"
+    });
+    
+    // Send approval email
+    if (targetProfile.email) {
+      await sendApprovalEmail(targetProfile.email, targetProfile.companyName);
+    }
+    
+    res.json(updatedProfile);
+  });
+
+  // Admin Routes - Reject application
+  app.post("/api/admin/reject/:profileId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    if (!profile || !profile.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const profileId = parseInt(req.params.profileId);
+    const targetProfile = await storage.getProfileById(profileId);
+    
+    if (!targetProfile) {
+      return res.status(404).json({ message: "Profile not found" });
+    }
+    
+    const reason = req.body.reason as string | undefined;
+    
+    // Update profile status
+    const updatedProfile = await storage.updateProfileById(profileId, {
+      verificationStatus: "rejected"
+    });
+    
+    // Send rejection email
+    if (targetProfile.email) {
+      await sendRejectionEmail(targetProfile.email, targetProfile.companyName, reason);
+    }
+    
+    res.json(updatedProfile);
+  });
 
   return httpServer;
 }
