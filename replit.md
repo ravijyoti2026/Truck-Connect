@@ -115,6 +115,18 @@ shared/           # Shared code between client/server
 - Loads without coordinates are always included in results
 - Location filters only apply when driver explicitly sets search criteria
 
+### Admin Approval Workflow
+- **Application Review**: All new shippers/drivers start with `verificationStatus: "pending"`
+- **Admin Dashboard**: Admins (users with `isAdmin: true`) can access `/admin` to review pending applications
+- **Approval Actions**: Approve or reject with optional reason
+- **Email Notifications**: Applicants receive email via Resend integration when approved/rejected
+- **Access Control**: Pending/rejected users see a dedicated waiting page instead of the dashboard
+- **Security**: Server-side admin checks on all `/api/admin/*` endpoints (401 + 403 protection)
+- **API Endpoints**:
+  - `GET /api/admin/pending` - List pending applications with documents
+  - `POST /api/admin/approve/:profileId` - Approve application
+  - `POST /api/admin/reject/:profileId` - Reject with optional reason
+
 ### Mobile App Support (PWA + Capacitor)
 - **Progressive Web App (PWA)**: Users can install the app directly from their browser
   - manifest.json in client/public/ defines app metadata

@@ -444,10 +444,18 @@ export async function registerRoutes(
     }
     
     const profileId = parseInt(req.params.profileId);
+    if (isNaN(profileId)) {
+      return res.status(400).json({ message: "Invalid profile ID" });
+    }
+    
     const targetProfile = await storage.getProfileById(profileId);
     
     if (!targetProfile) {
       return res.status(404).json({ message: "Profile not found" });
+    }
+    
+    if (targetProfile.verificationStatus !== 'pending') {
+      return res.status(400).json({ message: "Application is not pending" });
     }
     
     // Update profile status
@@ -455,9 +463,12 @@ export async function registerRoutes(
       verificationStatus: "verified"
     });
     
-    // Send approval email
+    // Send approval email (log failure but don't fail the request)
     if (targetProfile.email) {
-      await sendApprovalEmail(targetProfile.email, targetProfile.companyName);
+      const emailSent = await sendApprovalEmail(targetProfile.email, targetProfile.companyName);
+      if (!emailSent) {
+        console.error(`Failed to send approval email to ${targetProfile.email}`);
+      }
     }
     
     res.json(updatedProfile);
@@ -475,10 +486,18 @@ export async function registerRoutes(
     }
     
     const profileId = parseInt(req.params.profileId);
+    if (isNaN(profileId)) {
+      return res.status(400).json({ message: "Invalid profile ID" });
+    }
+    
     const targetProfile = await storage.getProfileById(profileId);
     
     if (!targetProfile) {
       return res.status(404).json({ message: "Profile not found" });
+    }
+    
+    if (targetProfile.verificationStatus !== 'pending') {
+      return res.status(400).json({ message: "Application is not pending" });
     }
     
     const reason = req.body.reason as string | undefined;
@@ -488,9 +507,12 @@ export async function registerRoutes(
       verificationStatus: "rejected"
     });
     
-    // Send rejection email
+    // Send rejection email (log failure but don't fail the request)
     if (targetProfile.email) {
-      await sendRejectionEmail(targetProfile.email, targetProfile.companyName, reason);
+      const emailSent = await sendRejectionEmail(targetProfile.email, targetProfile.companyName, reason);
+      if (!emailSent) {
+        console.error(`Failed to send rejection email to ${targetProfile.email}`);
+      }
     }
     
     res.json(updatedProfile);
