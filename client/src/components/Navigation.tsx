@@ -9,7 +9,8 @@ import {
   LogOut, 
   UserCircle,
   Wallet,
-  BarChart3
+  BarChart3,
+  ShieldCheck
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -74,6 +75,19 @@ export function Navigation() {
             Platform Earnings
           </Button>
         </Link>
+
+        {profile?.isAdmin && (
+          <Link href="/admin">
+            <Button 
+              variant={location === "/admin" ? "secondary" : "ghost"} 
+              className="w-full justify-start gap-3 text-base h-12 font-medium"
+              data-testid="link-admin"
+            >
+              <ShieldCheck className="w-5 h-5" />
+              Admin Dashboard
+            </Button>
+          </Link>
+        )}
       </div>
 
       <div className="p-4 border-t bg-muted/20">

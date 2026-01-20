@@ -4,7 +4,7 @@ import { type InsertLoad } from "@shared/schema";
 
 interface LoadFilters {
   status?: "posted" | "in_progress" | "delivered" | "cancelled";
-  role?: "shipper" | "driver";
+  role?: "shipper" | "driver" | "admin";
   originLat?: number;
   originLng?: number;
   destinationLat?: number;

@@ -15,9 +15,11 @@ import OnboardingPage from "@/pages/OnboardingPage";
 import ProfilePage from "@/pages/ProfilePage";
 import PaymentsPage from "@/pages/PaymentsPage";
 import PlatformPage from "@/pages/PlatformPage";
+import AdminPage from "@/pages/AdminPage";
+import PendingApprovalPage from "@/pages/PendingApprovalPage";
 import NotFound from "@/pages/not-found";
 
-function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+function ProtectedRoute({ component: Component, requireAdmin = false }: { component: React.ComponentType; requireAdmin?: boolean }) {
   const { user, isLoading } = useAuth();
   const { data: profile, isLoading: isProfileLoading, isFetching: isProfileFetching } = useProfile();
   const [, setLocation] = useLocation();
@@ -25,13 +27,24 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   useEffect(() => {
     // 1. Not logged in -> Landing
     // 2. Logged in but no profile -> Onboarding
+    // 3. Profile pending/rejected -> Pending approval page
+    // 4. Admin route but not admin -> Dashboard
     // Wait for any fetching to complete before redirecting
     if (!isLoading && !user) {
       setLocation("/");
     } else if (!isLoading && user && !isProfileLoading && !isProfileFetching && !profile) {
       setLocation("/onboarding");
+    } else if (!isLoading && user && !isProfileLoading && !isProfileFetching && profile) {
+      // Check if user is pending or rejected
+      if (profile.verificationStatus !== 'verified') {
+        setLocation("/pending");
+      }
+      // Check if admin route but user is not admin
+      else if (requireAdmin && !profile.isAdmin) {
+        setLocation("/dashboard");
+      }
     }
-  }, [user, isLoading, profile, isProfileLoading, isProfileFetching, setLocation]);
+  }, [user, isLoading, profile, isProfileLoading, isProfileFetching, setLocation, requireAdmin]);
 
   if (isLoading || isProfileLoading || isProfileFetching) {
     return (
@@ -46,6 +59,12 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   // If user has no profile, showing loading state until redirect happens
   // prevents flash of protected content
   if (!profile) return null;
+
+  // If not verified, show pending page
+  if (profile.verificationStatus !== 'verified') return null;
+
+  // If admin required but not admin
+  if (requireAdmin && !profile.isAdmin) return null;
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -97,6 +116,14 @@ function Router() {
 
       <Route path="/platform">
         <ProtectedRoute component={PlatformPage} />
+      </Route>
+
+      <Route path="/admin">
+        <ProtectedRoute component={AdminPage} requireAdmin />
+      </Route>
+
+      <Route path="/pending">
+        {user ? <PendingApprovalPage /> : <LandingPage />}
       </Route>
 
       <Route component={NotFound} />
