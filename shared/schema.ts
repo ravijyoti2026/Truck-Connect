@@ -11,10 +11,12 @@ export * from "./models/auth";
 export const profiles = pgTable("profiles", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  role: text("role").notNull().$type<"shipper" | "driver">(),
+  role: text("role").notNull().$type<"shipper" | "driver" | "admin">(),
   companyName: text("company_name").notNull(),
+  email: text("email").notNull(),
   phoneNumber: text("phone_number").notNull(),
   verificationStatus: text("verification_status").notNull().default("pending").$type<"pending" | "verified" | "rejected">(),
+  isAdmin: boolean("is_admin").notNull().default(false),
   driverLicenseNumber: text("driver_license_number"),
   businessRegistrationNumber: text("business_registration_number"),
   paymentMethodId: text("payment_method_id"), // Mock ID for stored payment method

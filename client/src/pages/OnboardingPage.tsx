@@ -24,6 +24,7 @@ export default function OnboardingPage() {
 
   const [role, setRole] = useState<"shipper" | "driver">("shipper");
   const [companyName, setCompanyName] = useState("");
+  const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
   const [redirectProgress, setRedirectProgress] = useState(0);
@@ -105,8 +106,15 @@ export default function OnboardingPage() {
     e.preventDefault();
     if (!user) return;
 
-    if (!companyName || !phoneNumber) {
+    if (!companyName || !email || !phoneNumber) {
       toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      toast({ title: "Invalid email", description: "Please enter a valid email address", variant: "destructive" });
       return;
     }
 
@@ -122,7 +130,7 @@ export default function OnboardingPage() {
     }
 
     mutate(
-      { userId: user.id, role, companyName, phoneNumber },
+      { userId: user.id, role, companyName, email, phoneNumber },
       {
         onSuccess: async () => {
           // Upload documents after profile is created
@@ -284,6 +292,20 @@ export default function OnboardingPage() {
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 required
+                data-testid="input-company-name"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email Address</Label>
+              <Input 
+                id="email" 
+                type="email"
+                placeholder="you@company.com" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                data-testid="input-email"
               />
             </div>
 
