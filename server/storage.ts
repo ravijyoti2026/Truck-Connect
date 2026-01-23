@@ -5,11 +5,15 @@ import {
   type Load, type InsertLoad, type UpdateLoadRequest,
   type Document, type InsertDocument,
   type Transaction, type InsertTransaction,
-  type FeatureFlag
+  type FeatureFlag,
+  type User
 } from "@shared/schema";
 import { eq, and, desc, or } from "drizzle-orm";
 
 export interface IStorage {
+  // Users
+  getUser(userId: string): Promise<User | undefined>;
+  
   // Profiles
   getProfile(userId: string): Promise<Profile | undefined>;
   getProfileById(id: number): Promise<Profile | undefined>;
@@ -40,6 +44,11 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  async getUser(userId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    return user;
+  }
+
   async getProfile(userId: string): Promise<Profile | undefined> {
     const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
     return profile;

@@ -421,9 +421,9 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).send();
     
     const userId = (req.user as any).claims.sub;
-    const profile = await storage.getProfile(userId);
+    const user = await storage.getUser(userId);
     
-    if (!profile || !profile.isAdmin) {
+    if (!user || !user.isAdmin) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -445,9 +445,9 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).send();
     
     const userId = (req.user as any).claims.sub;
-    const profile = await storage.getProfile(userId);
+    const user = await storage.getUser(userId);
     
-    if (!profile || !profile.isAdmin) {
+    if (!user || !user.isAdmin) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -487,9 +487,9 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).send();
     
     const userId = (req.user as any).claims.sub;
-    const profile = await storage.getProfile(userId);
+    const user = await storage.getUser(userId);
     
-    if (!profile || !profile.isAdmin) {
+    if (!user || !user.isAdmin) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -531,9 +531,9 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).send();
     
     const userId = (req.user as any).claims.sub;
-    const profile = await storage.getProfile(userId);
+    const user = await storage.getUser(userId);
     
-    if (!profile || !profile.isAdmin) {
+    if (!user || !user.isAdmin) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -548,9 +548,9 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).send();
     
     const userId = (req.user as any).claims.sub;
-    const profile = await storage.getProfile(userId);
+    const user = await storage.getUser(userId);
     
-    if (!profile || !profile.isAdmin) {
+    if (!user || !user.isAdmin) {
       return res.status(403).json({ message: "Admin access required" });
     }
     

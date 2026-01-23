@@ -76,7 +76,7 @@ export function Navigation() {
           </Button>
         </Link>
 
-        {profile?.isAdmin && (
+        {user?.isAdmin && (
           <Link href="/admin">
             <Button 
               variant={location === "/admin" ? "secondary" : "ghost"} 

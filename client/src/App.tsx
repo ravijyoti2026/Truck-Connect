@@ -40,7 +40,7 @@ function ProtectedRoute({ component: Component, requireAdmin = false }: { compon
         setLocation("/pending");
       }
       // Check if admin route but user is not admin
-      else if (requireAdmin && !profile.isAdmin) {
+      else if (requireAdmin && !user.isAdmin) {
         setLocation("/dashboard");
       }
     }
@@ -64,7 +64,7 @@ function ProtectedRoute({ component: Component, requireAdmin = false }: { compon
   if (profile.verificationStatus !== 'verified') return null;
 
   // If admin required but not admin
-  if (requireAdmin && !profile.isAdmin) return null;
+  if (requireAdmin && !user.isAdmin) return null;
 
   return (
     <div className="flex min-h-screen bg-background">
