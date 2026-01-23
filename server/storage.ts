@@ -1,10 +1,11 @@
 import { db } from "./db";
 import {
-  users, profiles, loads, documents, transactions,
+  users, profiles, loads, documents, transactions, featureFlags,
   type Profile, type InsertProfile,
   type Load, type InsertLoad, type UpdateLoadRequest,
   type Document, type InsertDocument,
-  type Transaction, type InsertTransaction
+  type Transaction, type InsertTransaction,
+  type FeatureFlag
 } from "@shared/schema";
 import { eq, and, desc, or } from "drizzle-orm";
 
@@ -32,6 +33,10 @@ export interface IStorage {
   getTransactions(userId: string): Promise<Transaction[]>;
   getAllTransactions(): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+
+  // Feature Flags
+  getFeatureFlag(key: string): Promise<FeatureFlag | undefined>;
+  setFeatureFlag(key: string, enabled: boolean, description?: string): Promise<FeatureFlag>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -135,6 +140,27 @@ export class DatabaseStorage implements IStorage {
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
     const [newTransaction] = await db.insert(transactions).values(transaction as any).returning();
     return newTransaction;
+  }
+
+  async getFeatureFlag(key: string): Promise<FeatureFlag | undefined> {
+    const [flag] = await db.select().from(featureFlags).where(eq(featureFlags.key, key));
+    return flag;
+  }
+
+  async setFeatureFlag(key: string, enabled: boolean, description?: string): Promise<FeatureFlag> {
+    const existing = await this.getFeatureFlag(key);
+    if (existing) {
+      const [updated] = await db.update(featureFlags)
+        .set({ enabled, description, updatedAt: new Date() })
+        .where(eq(featureFlags.key, key))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(featureFlags)
+        .values({ key, enabled, description })
+        .returning();
+      return created;
+    }
   }
 }
 

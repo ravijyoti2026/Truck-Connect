@@ -116,7 +116,10 @@ shared/           # Shared code between client/server
 - Location filters only apply when driver explicitly sets search criteria
 
 ### Admin Approval Workflow
-- **Application Review**: All new shippers/drivers start with `verificationStatus: "pending"`
+- **Feature Flag Controlled**: Approval requirement is controlled by `require_approval` feature flag in database
+  - When disabled (default): New users are auto-verified and can access immediately
+  - When enabled: New users start as "pending" and require admin approval
+- **Application Review**: When enabled, new shippers/drivers start with `verificationStatus: "pending"`
 - **Admin Dashboard**: Admins (users with `isAdmin: true`) can access `/admin` to review pending applications
 - **Approval Actions**: Approve or reject with optional reason
 - **Email Notifications**: Applicants receive email via Resend integration when approved/rejected
@@ -126,6 +129,8 @@ shared/           # Shared code between client/server
   - `GET /api/admin/pending` - List pending applications with documents
   - `POST /api/admin/approve/:profileId` - Approve application
   - `POST /api/admin/reject/:profileId` - Reject with optional reason
+  - `GET /api/admin/feature-flags` - Get current feature flag states
+  - `POST /api/admin/feature-flags/:key` - Toggle a feature flag (body: `{enabled: boolean}`)
 
 ### Mobile App Support (PWA + Capacitor)
 - **Progressive Web App (PWA)**: Users can install the app directly from their browser

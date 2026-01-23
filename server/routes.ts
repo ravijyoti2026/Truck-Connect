@@ -107,7 +107,15 @@ export async function registerRoutes(
     try {
       const userId = (req.user as any).claims.sub;
       const input = api.profiles.create.input.parse({ ...req.body, userId }); // Ensure userId is set from auth
-      const profile = await storage.createProfile(input);
+      
+      // Check if approval is required (feature flag)
+      const approvalFlag = await storage.getFeatureFlag('require_approval');
+      const requireApproval = approvalFlag?.enabled ?? false;
+      
+      // If approval not required, auto-verify the user
+      const profileData = requireApproval ? input : { ...input, verificationStatus: 'verified' as const };
+      
+      const profile = await storage.createProfile(profileData);
       res.status(201).json(profile);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -516,6 +524,50 @@ export async function registerRoutes(
     }
     
     res.json(updatedProfile);
+  });
+
+  // Admin Routes - Get feature flags
+  app.get("/api/admin/feature-flags", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    if (!profile || !profile.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const requireApproval = await storage.getFeatureFlag('require_approval');
+    res.json({
+      require_approval: requireApproval?.enabled ?? false
+    });
+  });
+
+  // Admin Routes - Toggle feature flag
+  app.post("/api/admin/feature-flags/:key", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    if (!profile || !profile.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const { key } = req.params;
+    const { enabled } = req.body;
+    
+    if (typeof enabled !== 'boolean') {
+      return res.status(400).json({ message: "enabled must be a boolean" });
+    }
+    
+    const allowedFlags = ['require_approval'];
+    if (!allowedFlags.includes(key)) {
+      return res.status(400).json({ message: "Invalid feature flag" });
+    }
+    
+    const flag = await storage.setFeatureFlag(key, enabled);
+    res.json(flag);
   });
 
   return httpServer;

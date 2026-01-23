@@ -65,6 +65,15 @@ export const transactions = pgTable("transactions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Feature flags table for toggling features
+export const featureFlags = pgTable("feature_flags", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  enabled: boolean("enabled").notNull().default(true),
+  description: text("description"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Schemas
 export const insertProfileSchema = createInsertSchema(profiles).omit({ id: true });
 export const insertDocumentSchema = createInsertSchema(documents).omit({ id: true, createdAt: true, status: true });
@@ -83,6 +92,8 @@ export type InsertLoad = z.infer<typeof insertLoadSchema>;
 
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+
+export type FeatureFlag = typeof featureFlags.$inferSelect;
 
 export type CreateLoadRequest = InsertLoad;
 export type UpdateLoadRequest = Partial<InsertLoad> & { status?: Load["status"]; driverId?: string; paymentStatus?: Load["paymentStatus"] };
