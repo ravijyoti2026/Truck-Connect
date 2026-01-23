@@ -50,10 +50,30 @@ function updateUserSession(
   user.expires_at = user.claims?.exp;
 }
 
+// Whitelisted email domains for login
+const WHITELISTED_DOMAINS = [
+  'mailinator.com',
+  'gmail.com',  // Allow common email providers
+];
+
+function isEmailAllowed(email: string): boolean {
+  if (!email) return false;
+  const domain = email.toLowerCase().split('@')[1];
+  if (!domain) return false;
+  return WHITELISTED_DOMAINS.some(allowed => domain === allowed.toLowerCase());
+}
+
 async function upsertUser(claims: any) {
+  const email = claims["email"];
+  
+  // Check if email domain is whitelisted
+  if (!isEmailAllowed(email)) {
+    throw new Error(`Email domain not allowed. Please use an email from: ${WHITELISTED_DOMAINS.join(', ')}`);
+  }
+  
   await authStorage.upsertUser({
     id: claims["sub"],
-    email: claims["email"],
+    email: email,
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
@@ -72,10 +92,15 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
-    updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
-    verified(null, user);
+    try {
+      const user = {};
+      updateUserSession(user, tokens);
+      await upsertUser(tokens.claims());
+      verified(null, user);
+    } catch (error: any) {
+      console.error("Authentication error:", error.message);
+      verified(error, undefined);
+    }
   };
 
   // Keep track of registered strategies
@@ -114,7 +139,7 @@ export async function setupAuth(app: Express) {
     ensureStrategy(req.hostname);
     passport.authenticate(`replitauth:${req.hostname}`, {
       successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
+      failureRedirect: "/login-error",
     })(req, res, next);
   });
 

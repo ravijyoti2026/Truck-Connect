@@ -17,6 +17,7 @@ import PaymentsPage from "@/pages/PaymentsPage";
 import PlatformPage from "@/pages/PlatformPage";
 import AdminPage from "@/pages/AdminPage";
 import PendingApprovalPage from "@/pages/PendingApprovalPage";
+import LoginErrorPage from "@/pages/LoginErrorPage";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component, requireAdmin = false }: { component: React.ComponentType; requireAdmin?: boolean }) {
@@ -124,6 +125,10 @@ function Router() {
 
       <Route path="/pending">
         {user ? <PendingApprovalPage /> : <LandingPage />}
+      </Route>
+
+      <Route path="/login-error">
+        <LoginErrorPage />
       </Route>
 
       <Route component={NotFound} />
