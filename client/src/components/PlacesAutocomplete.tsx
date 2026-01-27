@@ -72,9 +72,9 @@ export function PlacesAutocomplete({
     if (!isLoaded || !inputRef.current || autocompleteRef.current) return;
 
     const autocomplete = new window.google.maps.places.Autocomplete(inputRef.current, {
-      types: ["(cities)"],
+      types: ["address"],
       componentRestrictions: { country: ["us", "ca"] },
-      fields: ["formatted_address", "geometry", "name"],
+      fields: ["formatted_address", "geometry", "name", "address_components"],
     });
 
     autocomplete.addListener("place_changed", () => {
