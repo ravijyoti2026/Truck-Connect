@@ -182,6 +182,7 @@ export async function registerRoutes(
     const destinationLat = req.query.destinationLat ? parseFloat(req.query.destinationLat as string) : undefined;
     const destinationLng = req.query.destinationLng ? parseFloat(req.query.destinationLng as string) : undefined;
     const radiusMiles = req.query.radiusMiles ? parseFloat(req.query.radiusMiles as string) : 100;
+    const truckType = req.query.truckType as string | undefined;
     
     let result;
     if (role === 'shipper') {
@@ -212,6 +213,11 @@ export async function registerRoutes(
              );
              return distance <= radiusMiles;
            });
+         }
+         
+         // Filter by truck type if provided
+         if (truckType) {
+           result = result.filter(load => load.truckType === truckType);
          }
     } else {
         result = await storage.getLoads({ status });

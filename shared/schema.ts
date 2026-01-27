@@ -36,6 +36,22 @@ export const documents = pgTable("documents", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Truck type options
+export const TRUCK_TYPES = [
+  "Dry Van",
+  "Flatbed", 
+  "Reefer",
+  "Step Deck",
+  "Lowboy",
+  "Tanker",
+  "Box Truck",
+  "Hotshot",
+  "Power Only",
+  "Other"
+] as const;
+
+export type TruckType = typeof TRUCK_TYPES[number];
+
 export const loads = pgTable("loads", {
   id: serial("id").primaryKey(),
   shipperId: varchar("shipper_id").notNull().references(() => users.id),
@@ -49,6 +65,7 @@ export const loads = pgTable("loads", {
   cargoDetails: text("cargo_details").notNull(),
   weight: integer("weight").notNull(), // in lbs
   price: numeric("price").notNull(), // in dollars
+  truckType: text("truck_type").$type<TruckType>(),
   status: text("status").notNull().default("posted").$type<"posted" | "in_progress" | "delivered" | "cancelled">(),
   paymentStatus: text("payment_status").notNull().default("unpaid").$type<"unpaid" | "paid" | "disputed">(),
   createdAt: timestamp("created_at").defaultNow(),

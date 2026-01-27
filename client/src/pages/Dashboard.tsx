@@ -9,30 +9,35 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, PackageX, Package, Truck, CheckCircle, DollarSign, TrendingUp, Clock } from "lucide-react";
 
+import type { TruckType } from "@shared/schema";
+
 interface SearchFilters {
   originLat?: number;
   originLng?: number;
   destinationLat?: number;
   destinationLng?: number;
   radiusMiles: number;
+  truckType?: TruckType;
 }
 
 export default function Dashboard() {
   const { data: profile, isLoading: isProfileLoading } = useProfile();
   const [searchFilters, setSearchFilters] = useState<SearchFilters>({ radiusMiles: 100 });
   
-  // Only send location filters when they are actually set (not undefined)
+  // Only send filters when they are actually set (not undefined)
   const hasLocationFilters = searchFilters.originLat !== undefined || searchFilters.destinationLat !== undefined;
+  const hasFilters = hasLocationFilters || searchFilters.truckType !== undefined;
   
   // Fetch loads based on role and search filters
   const { data: loads, isLoading: isLoadsLoading } = useLoads({ 
     role: profile?.role,
-    ...(profile?.role === 'driver' && hasLocationFilters ? {
+    ...(profile?.role === 'driver' && hasFilters ? {
       originLat: searchFilters.originLat,
       originLng: searchFilters.originLng,
       destinationLat: searchFilters.destinationLat,
       destinationLng: searchFilters.destinationLng,
       radiusMiles: searchFilters.radiusMiles,
+      truckType: searchFilters.truckType,
     } : {})
   });
 

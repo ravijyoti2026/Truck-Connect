@@ -1,10 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { PlacesAutocomplete } from "./PlacesAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Navigation, Search, X } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Navigation, Search, X, Truck } from "lucide-react";
+import { TRUCK_TYPES, type TruckType } from "@shared/schema";
 
 interface SearchFilters {
   originLat?: number;
@@ -14,6 +16,7 @@ interface SearchFilters {
   destinationLng?: number;
   destinationName?: string;
   radiusMiles: number;
+  truckType?: TruckType;
 }
 
 interface LoadSearchFiltersProps {
@@ -30,6 +33,7 @@ export function LoadSearchFilters({ onFiltersChange }: LoadSearchFiltersProps) {
   const [destinationLng, setDestinationLng] = useState<number | undefined>();
   
   const [radiusMiles, setRadiusMiles] = useState(100);
+  const [truckType, setTruckType] = useState<TruckType | undefined>();
   const [isGettingLocation, setIsGettingLocation] = useState(false);
 
   const handleOriginChange = (value: string, lat?: number, lng?: number) => {
@@ -76,6 +80,7 @@ export function LoadSearchFilters({ onFiltersChange }: LoadSearchFiltersProps) {
       destinationLng,
       destinationName,
       radiusMiles,
+      truckType,
     });
   };
 
@@ -87,10 +92,11 @@ export function LoadSearchFilters({ onFiltersChange }: LoadSearchFiltersProps) {
     setDestinationLat(undefined);
     setDestinationLng(undefined);
     setRadiusMiles(100);
+    setTruckType(undefined);
     onFiltersChange({ radiusMiles: 100 });
   };
 
-  const hasFilters = originLat !== undefined || destinationLat !== undefined;
+  const hasFilters = originLat !== undefined || destinationLat !== undefined || truckType !== undefined;
 
   return (
     <Card className="mb-6">
@@ -136,6 +142,27 @@ export function LoadSearchFilters({ onFiltersChange }: LoadSearchFiltersProps) {
                 data-testid="search-destination"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Truck className="w-4 h-4" />
+              Truck Type
+            </Label>
+            <Select 
+              value={truckType || ""} 
+              onValueChange={(value) => setTruckType(value === "" ? undefined : value as TruckType)}
+            >
+              <SelectTrigger data-testid="select-filter-truck-type">
+                <SelectValue placeholder="Any truck type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Any truck type</SelectItem>
+                {TRUCK_TYPES.map((type) => (
+                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-3">

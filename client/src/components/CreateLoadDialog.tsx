@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateLoad } from "@/hooks/use-loads";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, PackagePlus } from "lucide-react";
 import { PlacesAutocomplete } from "./PlacesAutocomplete";
+import { TRUCK_TYPES, type TruckType } from "@shared/schema";
 
 interface LoadFormData {
   origin: string;
@@ -15,6 +17,7 @@ interface LoadFormData {
   cargoDetails: string;
   weight: number | undefined;
   price: string | undefined;
+  truckType: TruckType | undefined;
   originLat: number | undefined;
   originLng: number | undefined;
   destinationLat: number | undefined;
@@ -32,6 +35,7 @@ export function CreateLoadDialog() {
     cargoDetails: "",
     weight: undefined,
     price: undefined,
+    truckType: undefined,
     originLat: undefined,
     originLng: undefined,
     destinationLat: undefined,
@@ -52,6 +56,7 @@ export function CreateLoadDialog() {
       cargoDetails: formData.cargoDetails!, 
       weight: Number(formData.weight), 
       price: formData.price?.toString() ?? "0",
+      truckType: formData.truckType,
       originLat: formData.originLat?.toString(),
       originLng: formData.originLng?.toString(),
       destinationLat: formData.destinationLat?.toString(),
@@ -59,7 +64,7 @@ export function CreateLoadDialog() {
     }, {
       onSuccess: () => {
         setOpen(false);
-        setFormData({ origin: "", destination: "", cargoDetails: "", weight: undefined, price: undefined, originLat: undefined, originLng: undefined, destinationLat: undefined, destinationLng: undefined });
+        setFormData({ origin: "", destination: "", cargoDetails: "", weight: undefined, price: undefined, truckType: undefined, originLat: undefined, originLng: undefined, destinationLat: undefined, destinationLng: undefined });
         toast({ title: "Success", description: "Load posted successfully" });
       },
       onError: (err) => {
@@ -102,6 +107,23 @@ export function CreateLoadDialog() {
             </div>
           </div>
           
+          <div className="space-y-2">
+            <Label htmlFor="truckType">Truck Type</Label>
+            <Select 
+              value={formData.truckType || ""} 
+              onValueChange={(value) => setFormData({...formData, truckType: value as TruckType})}
+            >
+              <SelectTrigger data-testid="select-truck-type">
+                <SelectValue placeholder="Select truck type..." />
+              </SelectTrigger>
+              <SelectContent>
+                {TRUCK_TYPES.map((type) => (
+                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="cargoDetails">Cargo Details</Label>
             <Textarea 

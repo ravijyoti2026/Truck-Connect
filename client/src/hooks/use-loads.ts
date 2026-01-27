@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { type InsertLoad } from "@shared/schema";
 
+import type { TruckType } from "@shared/schema";
+
 interface LoadFilters {
   status?: "posted" | "in_progress" | "delivered" | "cancelled";
   role?: "shipper" | "driver" | "admin";
@@ -10,10 +12,11 @@ interface LoadFilters {
   destinationLat?: number;
   destinationLng?: number;
   radiusMiles?: number;
+  truckType?: TruckType;
 }
 
 export function useLoads(filters?: LoadFilters) {
-  const queryKey = [api.loads.list.path, filters?.status, filters?.role, filters?.originLat, filters?.originLng, filters?.radiusMiles];
+  const queryKey = [api.loads.list.path, filters?.status, filters?.role, filters?.originLat, filters?.originLng, filters?.radiusMiles, filters?.truckType];
   
   return useQuery({
     queryKey,
@@ -27,6 +30,7 @@ export function useLoads(filters?: LoadFilters) {
       if (filters?.destinationLat !== undefined) params.append("destinationLat", String(filters.destinationLat));
       if (filters?.destinationLng !== undefined) params.append("destinationLng", String(filters.destinationLng));
       if (filters?.radiusMiles !== undefined) params.append("radiusMiles", String(filters.radiusMiles));
+      if (filters?.truckType) params.append("truckType", filters.truckType);
       
       if (params.toString()) {
         url += `?${params.toString()}`;
@@ -58,6 +62,7 @@ interface CreateLoadData {
   cargoDetails: string;
   weight: number;
   price: string;
+  truckType?: TruckType;
   originLat?: string;
   originLng?: string;
   destinationLat?: string;
@@ -74,6 +79,7 @@ export function useCreateLoad() {
         cargoDetails: data.cargoDetails,
         weight: Number(data.weight),
         price: String(data.price),
+        truckType: data.truckType,
         originLat: data.originLat,
         originLng: data.originLng,
         destinationLat: data.destinationLat,
