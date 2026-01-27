@@ -16,7 +16,7 @@ interface LoadFilters {
 }
 
 export function useLoads(filters?: LoadFilters) {
-  const queryKey = [api.loads.list.path, filters?.status, filters?.role, filters?.originLat, filters?.originLng, filters?.radiusMiles, filters?.truckType];
+  const queryKey = [api.loads.list.path, filters?.status, filters?.role, filters?.originLat, filters?.originLng, filters?.destinationLat, filters?.destinationLng, filters?.radiusMiles, filters?.truckType];
   
   return useQuery({
     queryKey,
