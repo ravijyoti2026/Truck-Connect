@@ -643,5 +643,19 @@ export async function registerRoutes(
     res.json(allTransactions);
   });
 
+  app.get("/api/admin/documents", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const user = await storage.getUser(userId);
+    
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const allDocuments = await storage.getAllDocuments();
+    res.json(allDocuments);
+  });
+
   return httpServer;
 }

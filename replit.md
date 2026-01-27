@@ -128,11 +128,11 @@ shared/           # Shared code between client/server
 - **Application Review**: When enabled, new shippers/drivers start with `verificationStatus: "pending"`
 - **Admin Dashboard**: Accessible ONLY by `ravikaushal4711@gmail.com` at `/admin`
 - **Admin Features** (tabbed interface):
-  - Overview: Load status breakdown and revenue summary
-  - Drivers: List of all registered drivers with verification status
-  - Companies: List of all registered shippers with contact info
-  - Loads: Complete list of all loads with status and pricing
-  - Pending Approval: Review and approve/reject pending applications
+  - Earnings: Platform earnings, total revenue, driver payouts, load/user statistics
+  - Drivers: List of all registered drivers with contact details
+  - Shippers: List of all registered shippers with company info
+  - Documents: All uploaded verification documents with links to view
+  - Pending: Review and approve/reject pending applications
 - **Approval Actions**: Approve or reject with optional reason
 - **Email Notifications**: Applicants receive email via Resend integration when approved/rejected
 - **Access Control**: 

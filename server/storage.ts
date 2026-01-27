@@ -25,6 +25,7 @@ export interface IStorage {
 
   // Documents
   getDocuments(userId: string): Promise<Document[]>;
+  getAllDocuments(): Promise<Document[]>;
   createDocument(doc: InsertDocument): Promise<Document>;
   deleteDocument(id: number): Promise<void>;
 
@@ -91,6 +92,10 @@ export class DatabaseStorage implements IStorage {
 
   async getDocuments(userId: string): Promise<Document[]> {
     return await db.select().from(documents).where(eq(documents.userId, userId));
+  }
+
+  async getAllDocuments(): Promise<Document[]> {
+    return await db.select().from(documents);
   }
 
   async createDocument(doc: InsertDocument): Promise<Document> {
