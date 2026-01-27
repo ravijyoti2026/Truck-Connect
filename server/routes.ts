@@ -105,8 +105,18 @@ export async function registerRoutes(
   app.get(api.profiles.get.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).send();
     const userId = (req.user as any).claims.sub;
-    const profile = await storage.getProfile(userId);
+    let profile = await storage.getProfile(userId);
     if (!profile) return res.status(404).json({ message: "Profile not found" });
+    
+    // Auto-verify pending profiles when approval is disabled
+    if (profile.verificationStatus === 'pending') {
+      const approvalFlag = await storage.getFeatureFlag('require_approval');
+      const requireApproval = approvalFlag?.enabled ?? false;
+      if (!requireApproval) {
+        profile = await storage.updateProfileById(profile.id, { verificationStatus: 'verified' });
+      }
+    }
+    
     res.json(profile);
   });
 
