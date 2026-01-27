@@ -12,6 +12,8 @@ export const profiles = pgTable("profiles", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
   role: text("role").notNull().$type<"shipper" | "driver" | "admin">(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
   companyName: text("company_name").notNull(),
   email: text("email").notNull(),
   phoneNumber: text("phone_number").notNull(),

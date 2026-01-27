@@ -12,6 +12,14 @@ import path from "path";
 import fs from "fs";
 import { sendApprovalEmail, sendRejectionEmail } from "./email";
 
+// Admin email whitelist - only these emails can access admin features
+const ADMIN_EMAILS = ['ravikaushal4711@gmail.com'];
+
+function isAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  return ADMIN_EMAILS.includes(email.toLowerCase());
+}
+
 // Configure multer for file uploads
 const uploadDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadDir)) {
@@ -107,6 +115,16 @@ export async function registerRoutes(
     try {
       const userId = (req.user as any).claims.sub;
       const input = api.profiles.create.input.parse({ ...req.body, userId }); // Ensure userId is set from auth
+      
+      // Server-side validation: Shippers must provide first and last name
+      if (input.role === 'shipper') {
+        if (!input.firstName || !input.firstName.trim()) {
+          return res.status(400).json({ message: "First name is required for shippers", field: "firstName" });
+        }
+        if (!input.lastName || !input.lastName.trim()) {
+          return res.status(400).json({ message: "Last name is required for shippers", field: "lastName" });
+        }
+      }
       
       // Check if approval is required (feature flag)
       const approvalFlag = await storage.getFeatureFlag('require_approval');
@@ -423,7 +441,7 @@ export async function registerRoutes(
     const userId = (req.user as any).claims.sub;
     const user = await storage.getUser(userId);
     
-    if (!user || !user.isAdmin) {
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -447,7 +465,7 @@ export async function registerRoutes(
     const userId = (req.user as any).claims.sub;
     const user = await storage.getUser(userId);
     
-    if (!user || !user.isAdmin) {
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -489,7 +507,7 @@ export async function registerRoutes(
     const userId = (req.user as any).claims.sub;
     const user = await storage.getUser(userId);
     
-    if (!user || !user.isAdmin) {
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -533,7 +551,7 @@ export async function registerRoutes(
     const userId = (req.user as any).claims.sub;
     const user = await storage.getUser(userId);
     
-    if (!user || !user.isAdmin) {
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -550,7 +568,7 @@ export async function registerRoutes(
     const userId = (req.user as any).claims.sub;
     const user = await storage.getUser(userId);
     
-    if (!user || !user.isAdmin) {
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
       return res.status(403).json({ message: "Admin access required" });
     }
     
@@ -568,6 +586,51 @@ export async function registerRoutes(
     
     const flag = await storage.setFeatureFlag(key, enabled);
     res.json(flag);
+  });
+
+  // Admin Routes - Get all profiles
+  app.get("/api/admin/profiles", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const user = await storage.getUser(userId);
+    
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const allProfiles = await storage.getAllProfiles();
+    res.json(allProfiles);
+  });
+
+  // Admin Routes - Get all loads
+  app.get("/api/admin/loads", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const user = await storage.getUser(userId);
+    
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const allLoads = await storage.getLoads();
+    res.json(allLoads);
+  });
+
+  // Admin Routes - Get all transactions
+  app.get("/api/admin/transactions", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    
+    const userId = (req.user as any).claims.sub;
+    const user = await storage.getUser(userId);
+    
+    if (!user || !user.isAdmin || !isAdminEmail(user.email)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    const allTransactions = await storage.getAllTransactions();
+    res.json(allTransactions);
   });
 
   return httpServer;

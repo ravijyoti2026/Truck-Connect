@@ -40,8 +40,8 @@ function ProtectedRoute({ component: Component, requireAdmin = false }: { compon
       if (profile.verificationStatus !== 'verified') {
         setLocation("/pending");
       }
-      // Check if admin route but user is not admin
-      else if (requireAdmin && !user.isAdmin) {
+      // Check if admin route but user is not admin or not authorized email
+      else if (requireAdmin && (!user.isAdmin || user.email?.toLowerCase() !== 'ravikaushal4711@gmail.com')) {
         setLocation("/dashboard");
       }
     }
@@ -64,8 +64,8 @@ function ProtectedRoute({ component: Component, requireAdmin = false }: { compon
   // If not verified, show pending page
   if (profile.verificationStatus !== 'verified') return null;
 
-  // If admin required but not admin
-  if (requireAdmin && !user.isAdmin) return null;
+  // If admin required but not admin or not authorized email
+  if (requireAdmin && (!user.isAdmin || user.email?.toLowerCase() !== 'ravikaushal4711@gmail.com')) return null;
 
   return (
     <div className="flex min-h-screen bg-background">

@@ -115,15 +115,30 @@ shared/           # Shared code between client/server
 - Loads without coordinates are always included in results
 - Location filters only apply when driver explicitly sets search criteria
 
+### Login Domain Whitelist
+- Only emails from whitelisted domains can log in
+- Current whitelist: `@mailinator.com`, `@gmail.com`
+- Configured in `server/replit_integrations/auth/replitAuth.ts` (WHITELISTED_DOMAINS array)
+- Non-whitelisted users redirected to `/login-error` page
+
 ### Admin Approval Workflow
 - **Feature Flag Controlled**: Approval requirement is controlled by `require_approval` feature flag in database
   - When disabled (default): New users are auto-verified and can access immediately
   - When enabled: New users start as "pending" and require admin approval
 - **Application Review**: When enabled, new shippers/drivers start with `verificationStatus: "pending"`
-- **Admin Dashboard**: Admins (users with `isAdmin: true`) can access `/admin` to review pending applications
+- **Admin Dashboard**: Accessible ONLY by `ravikaushal4711@gmail.com` at `/admin`
+- **Admin Features** (tabbed interface):
+  - Overview: Load status breakdown and revenue summary
+  - Drivers: List of all registered drivers with verification status
+  - Companies: List of all registered shippers with contact info
+  - Loads: Complete list of all loads with status and pricing
+  - Pending Approval: Review and approve/reject pending applications
 - **Approval Actions**: Approve or reject with optional reason
 - **Email Notifications**: Applicants receive email via Resend integration when approved/rejected
-- **Access Control**: Pending/rejected users see a dedicated waiting page instead of the dashboard
+- **Access Control**: 
+  - Admin access restricted to specific email (ravikaushal4711@gmail.com)
+  - Both `isAdmin` flag AND email whitelist checked on server
+  - Pending/rejected users see a dedicated waiting page instead of the dashboard
 - **Security**: Server-side admin checks on all `/api/admin/*` endpoints (401 + 403 protection)
 - **API Endpoints**:
   - `GET /api/admin/pending` - List pending applications with documents
@@ -131,6 +146,14 @@ shared/           # Shared code between client/server
   - `POST /api/admin/reject/:profileId` - Reject with optional reason
   - `GET /api/admin/feature-flags` - Get current feature flag states
   - `POST /api/admin/feature-flags/:key` - Toggle a feature flag (body: `{enabled: boolean}`)
+  - `GET /api/admin/profiles` - List all user profiles
+  - `GET /api/admin/loads` - List all loads
+  - `GET /api/admin/transactions` - List all transactions
+
+### Shipper Profile Fields
+- **firstName** and **lastName**: Required for shippers during onboarding
+- Stored in the `profiles` table
+- Displayed in admin company list and pending applications
 
 ### Mobile App Support (PWA + Capacitor)
 - **Progressive Web App (PWA)**: Users can install the app directly from their browser

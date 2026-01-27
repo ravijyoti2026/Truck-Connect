@@ -18,6 +18,7 @@ export interface IStorage {
   getProfile(userId: string): Promise<Profile | undefined>;
   getProfileById(id: number): Promise<Profile | undefined>;
   getPendingProfiles(): Promise<Profile[]>;
+  getAllProfiles(): Promise<Profile[]>;
   createProfile(profile: InsertProfile): Promise<Profile>;
   updateProfile(userId: string, updates: Partial<Profile>): Promise<Profile>;
   updateProfileById(id: number, updates: Partial<Profile>): Promise<Profile>;
@@ -61,6 +62,10 @@ export class DatabaseStorage implements IStorage {
 
   async getPendingProfiles(): Promise<Profile[]> {
     return await db.select().from(profiles).where(eq(profiles.verificationStatus, 'pending'));
+  }
+
+  async getAllProfiles(): Promise<Profile[]> {
+    return await db.select().from(profiles);
   }
 
   async createProfile(profile: InsertProfile): Promise<Profile> {

@@ -23,6 +23,8 @@ export default function OnboardingPage() {
   const { toast } = useToast();
 
   const [role, setRole] = useState<"shipper" | "driver">("shipper");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -111,6 +113,12 @@ export default function OnboardingPage() {
       return;
     }
 
+    // Validate first name and last name for shippers
+    if (role === "shipper" && (!firstName || !lastName)) {
+      toast({ title: "Error", description: "Please enter your first and last name", variant: "destructive" });
+      return;
+    }
+
     // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
@@ -130,7 +138,7 @@ export default function OnboardingPage() {
     }
 
     mutate(
-      { userId: user.id, role, companyName, email, phoneNumber },
+      { userId: user.id, role, firstName: role === "shipper" ? firstName : undefined, lastName: role === "shipper" ? lastName : undefined, companyName, email, phoneNumber },
       {
         onSuccess: async () => {
           // Upload documents after profile is created
@@ -283,6 +291,33 @@ export default function OnboardingPage() {
                 </div>
               </RadioGroup>
             </div>
+
+            {role === "shipper" && (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="firstName">First Name</Label>
+                  <Input 
+                    id="firstName" 
+                    placeholder="John" 
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    required
+                    data-testid="input-first-name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="lastName">Last Name</Label>
+                  <Input 
+                    id="lastName" 
+                    placeholder="Doe" 
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    required
+                    data-testid="input-last-name"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="company">Company Name</Label>

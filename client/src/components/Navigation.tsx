@@ -5,11 +5,9 @@ import { Button } from "@/components/ui/button";
 import { 
   Truck, 
   LayoutDashboard, 
-  Settings, 
   LogOut, 
   UserCircle,
   Wallet,
-  BarChart3,
   ShieldCheck
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -65,18 +63,7 @@ export function Navigation() {
           </Button>
         </Link>
 
-        <Link href="/platform">
-          <Button 
-            variant={location === "/platform" ? "secondary" : "ghost"} 
-            className="w-full justify-start gap-3 text-base h-12 font-medium"
-            data-testid="link-platform"
-          >
-            <BarChart3 className="w-5 h-5" />
-            Platform Earnings
-          </Button>
-        </Link>
-
-        {user?.isAdmin && (
+        {user?.isAdmin && user?.email?.toLowerCase() === 'ravikaushal4711@gmail.com' && (
           <Link href="/admin">
             <Button 
               variant={location === "/admin" ? "secondary" : "ghost"} 
